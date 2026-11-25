@@ -1,0 +1,6 @@
+# Built apps and the signing key: never in git. Back up signing\ somewhere safe.
+apk/
+signing/
+*.keystore
+*.jks
+Fuwa Note Setup.exe

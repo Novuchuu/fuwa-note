@@ -1,0 +1,214 @@
+<script lang="ts">
+  /*
+   * Fuwa Note: one page. The ✿ and the date at the top, today's notes under them. Hold the ✿ for past days
+   * (and ⚙ Settings from there). A new page starts at midnight.
+   */
+  import { onMount } from 'svelte';
+  import '../app.css';
+  import type { Line, Media } from '$lib/types';
+  import { S, storage, openStorage, saveNow } from '$lib/store.svelte';
+  import { longDay } from '$lib/days';
+  import { clock, startClock } from '$lib/clock.svelte';
+  import { applyLook } from '$lib/look.svelte';
+  import { clearUnused } from '$lib/media.svelte';
+  import { appDrawn, syncReadLink, syncPair, takePairLink } from '$lib/native';
+  import { sync, startAutoSync, startSyncHost, answerPair, refreshPeers, syncWith } from '$lib/syncRun.svelte';
+  import Flower from '$lib/Flower.svelte';
+  import Lines from '$lib/Lines.svelte';
+  import MediaBar from '$lib/MediaBar.svelte';
+  import Menu from '$lib/Menu.svelte';
+  import Viewer from '$lib/Viewer.svelte';
+
+  /** The page on screen: '' is today (and follows it past midnight). */
+  let picked = $state('');
+  const day = $derived(picked && picked !== clock.today ? picked : clock.today);
+  const past = $derived(day !== clock.today);
+
+  let menu = $state(false);
+  let view = $state<{ line: string; m: Media } | null>(null);
+  let lines = $state<ReturnType<typeof Lines>>();
+
+  $effect(() => applyLook());
+
+  /* Phone: a pairing link the camera opened the app with. */
+  let link = $state<{ link: string; name: string } | null>(null);
+  let linkMsg = $state('');
+  let linking = $state(false);
+  async function checkLink() {
+    const l = takePairLink();
+    if (!l) return;
+    const info = await syncReadLink(l);
+    if (info) link = { link: l, name: info.name };
+  }
+  async function pairFromLink() {
+    if (!link) return;
+    linking = true;
+    linkMsg = '';
+    try {
+      const p = await syncPair({ link: link.link });
+      link = null;
+      await refreshPeers();
+      await syncWith(p.id).catch(() => {});
+    } catch (e) {
+      linkMsg = (e as Error).message;
+    } finally {
+      linking = false;
+    }
+  }
+
+  onMount(() => {
+    const stops: (() => void)[] = [];
+    let gone = false;
+    (async () => {
+      await openStorage();
+      if (gone) return;
+      stops.push(startClock());
+      requestAnimationFrame(() => appDrawn());
+      clearUnused();
+      stops.push(startAutoSync());
+      const host = await startSyncHost();
+      if (gone) host();
+      else stops.push(host);
+      checkLink();
+    })();
+    const back = () => document.visibilityState === 'visible' && checkLink();
+    document.addEventListener('visibilitychange', back);
+    return () => {
+      gone = true;
+      stops.forEach((f) => f());
+      document.removeEventListener('visibilitychange', back);
+      saveNow();
+    };
+  });
+
+  function open(line: Line, m: Media) {
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    view = { line: line.id, m };
+  }
+</script>
+
+{#if storage.ready}
+  <main class="page">
+    <header>
+      <Flower onhold={() => (menu = true)} />
+      <span class="date">{longDay(day)}</span>
+      {#if past}
+        <button type="button" class="today" onclick={() => (picked = '')}>back to today</button>
+      {/if}
+    </header>
+
+    <Lines bind:this={lines} {day} onopen={open} />
+
+    <button type="button" class="below" aria-label="Write at the end" tabindex="-1" onclick={() => lines?.typeAtEnd()}></button>
+  </main>
+
+  <MediaBar />
+
+  {#if storage.failed}
+    <p class="saveTrouble" role="alert">Couldn't save. Free up some space on this device; nothing is lost while the app stays open.</p>
+  {/if}
+
+  {#if menu}
+    <Menu
+      viewing={day}
+      onpick={(d) => {
+        picked = d === clock.today ? '' : d;
+        menu = false;
+      }}
+      onclose={() => (menu = false)}
+    />
+  {/if}
+
+  {#if view}
+    {@const v = view}
+    {@const still = S.lines.find((l) => l.id === v.line && !l.gone)?.m.find((x) => x.key === v.m.key)}
+    {#if still}
+      <Viewer lineId={v.line} m={still} onclose={() => (view = null)} />
+    {/if}
+  {/if}
+
+  {#if sync.ask}
+    <div class="ask">
+      <div class="box" role="alertdialog" aria-label="Pair">
+        <p>Pair with {sync.ask.name}?</p>
+        <p class="sub">Its notes and these will sync on the same Wi-Fi.</p>
+        <div class="row">
+          <button type="button" class="btn" onclick={() => answerPair(false)}>No</button>
+          <button type="button" class="btn go" onclick={() => answerPair(true)}>Pair</button>
+        </div>
+      </div>
+    </div>
+  {/if}
+
+  {#if link}
+    <div class="ask">
+      <div class="box" role="alertdialog" aria-label="Pair">
+        <p>Pair with {link.name}?</p>
+        {#if linkMsg}<p class="sub">{linkMsg}</p>{:else}<p class="sub">Say yes on the PC too.</p>{/if}
+        <div class="row">
+          <button type="button" class="btn" onclick={() => (link = null)}>Cancel</button>
+          <button type="button" class="btn go" onclick={pairFromLink} disabled={linking}>{linking ? 'Pairing…' : 'Pair'}</button>
+        </div>
+      </div>
+    </div>
+  {/if}
+{/if}
+
+<style>
+  .page {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: calc(16px + env(safe-area-inset-top, 0px)) max(32px, env(safe-area-inset-right, 0px)) 0 max(32px, env(safe-area-inset-left, 0px));
+  }
+  header {
+    align-self: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 20px;
+    margin-bottom: 30px;
+  }
+  .date {
+    min-height: 28px;
+    display: flex;
+    align-items: center;
+    font-family: var(--display);
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+  .today {
+    margin-top: 4px;
+    min-height: 32px;
+    padding: 4px 14px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+    font-family: var(--body);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .below {
+    all: unset;
+    flex: 1;
+    min-height: 40vh;
+    cursor: text;
+  }
+  .saveTrouble {
+    position: fixed;
+    top: env(safe-area-inset-top, 0px);
+    left: 12px;
+    right: 12px;
+    margin: 8px 0 0;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: #f6dcc2;
+    color: #4a2b20;
+    font-family: var(--body);
+    font-size: 13px;
+    z-index: 30;
+  }
+</style>

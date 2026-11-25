@@ -1,0 +1,47 @@
+[package]
+name = "fuwa-note"
+version = "0.1.0"
+description = "One soft page of notes a day"
+authors = ["you"]
+edition = "2024"
+
+[lib]
+# The `_lib` suffix keeps the lib name different from the bin name (needed on Windows, see cargo issue 8519).
+name = "fuwa_note_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Syncing with a paired device over Wi-Fi (p2p.rs, from Fuwa Focus): the Noise encrypted channel, SPAKE2 for the
+# pairing code, the QR code picture, and hashes. All pure Rust, so the phone build needs nothing extra.
+snow = "0.10"
+spake2 = "0.4"
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+sha2 = "0.10"
+getrandom = "0.2"
+
+# Free-space check (state.rs), Windows side.
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
+
+# Free-space check (state.rs), Android and other Unix systems.
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+# Computers only: one copy of the app at a time (a second start brings the open window forward).
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-single-instance = "2"
+
+# Tuned for quick rebuilds, like Fuwa Focus. For a store release where size matters more than build time,
+# use `lto = true`, `codegen-units = 1` and `opt-level = "s"` instead.
+[profile.release]
+codegen-units = 16
+lto = false
+opt-level = 2
+panic = "abort"
+strip = true

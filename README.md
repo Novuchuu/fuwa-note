@@ -1,0 +1,33 @@
+# Fuwa Note
+
+One soft page of notes a day. Open it, write, close it. Fuwa Focus's quiet little sibling.
+
+- The ✿ and today's date at the top, your notes under them, one plain-text line each. A new page starts at midnight.
+- **Hold the ✿** to see past days (only days you wrote something on). Tap one to open it; you can edit it too.
+  "back to today" brings you home.
+- The **⚙** in past days opens Settings: **Sync** and **Light or dark** (follows the device unless you pick one).
+- While typing, a bar sits on the keyboard: **Photo or video** opens a row of your newest photos and videos
+  (the camera is first, "All photos" finds older ones). Added to a line with words, a picture is a small square at
+  the end of the line; added to an empty line, it's full width. Tap a picture to see it full screen (or remove it).
+- **Sync** works like Fuwa Focus's: pair once by scanning the PC's QR code with the phone's camera (or typing its 6
+  digits), then the two sync on the same Wi-Fi while the app is open on both. No server, no account.
+
+## Building
+
+You need what Fuwa Focus needs: Node.js, Rust, and Android Studio (for Java, the Android SDK and the NDK).
+
+- **Phone:** double-click `build-apk.bat`. The APK lands in `apk\fuwa-note-latest.apk`. The first build makes Fuwa
+  Note's own signing key in `signing\`: **back that folder up**, because every update must be signed with the same key.
+- **PC:** double-click `build-desktop.bat` for `Fuwa Note Setup.exe`.
+- **Trying the page in a browser:** `cd app`, `npm install`, `npm run dev`, then open http://localhost:1430
+  (no sync and no recent-photos row there; photos you add last until you reload).
+
+Before building either app after a change: `cd app` then `npm run verify` (type check, tests, build).
+
+## What is in this folder
+
+    build-apk.bat        build and sign the Android APK into apk\
+    build-desktop.bat    build the Windows installer
+    HANDOFF.md           where things stand and what to try next
+    app\                 the app: src\ (the page, Svelte), src-tauri\ (Rust, and the Android project in gen\android)
+    signing\, apk\       made by build-apk.bat; never in git
