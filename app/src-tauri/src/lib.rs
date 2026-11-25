@@ -68,30 +68,6 @@ async fn mine_put(app: tauri::AppHandle, request: tauri::ipc::Request<'_>) -> Re
     .map_err(|e| e.to_string())?
 }
 
-/// A name RecentMedia.kt gives a file it copied into `cache/pick/`: letters, digits, `-` and `_`, then a
-/// known ending. Anything else is refused, so the page can never point this at another file.
-fn pick_name_ok(name: &str) -> bool {
-    let Some((stem, ext)) = name.rsplit_once('.') else { return false };
-    !stem.is_empty()
-        && stem.len() <= 64
-        && stem.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
-        && ["jpg", "png", "webp", "gif", "mp4", "webm", "mov"].contains(&ext)
-}
-
-/// Phone: keep a photo or video picked from the row of recent ones. RecentMedia.kt has already copied it
-/// into the app's cache as `pick/<name>`; it is moved into the store under `key`.
-#[tauri::command(async)]
-fn mine_adopt(app: tauri::AppHandle, key: String, kind: String, name: String) -> Result<Option<u64>, String> {
-    if !pick_name_ok(&name) {
-        return Err("not a picked file".into());
-    }
-    let src = app.path().app_cache_dir().map_err(|e| e.to_string())?.join("pick").join(&name);
-    let dir = mine_dir(&app)?;
-    let parent = dir.parent().unwrap_or(&dir).to_path_buf();
-    mine::adopt(&dir, &key, &kind, &src, state::free_space(&parent))?;
-    Ok(state::free_space(&parent))
-}
-
 /// Delete a stored file for good.
 #[tauri::command(async)]
 fn mine_del(app: tauri::AppHandle, key: String) -> Result<(), String> {
@@ -137,7 +113,6 @@ pub fn run() {
             mine_list,
             mine_get,
             mine_put,
-            mine_adopt,
             mine_del,
             load_state,
             save_state,
@@ -145,19 +120,4 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
-}
-
-#[cfg(test)]
-mod tests {
-    use super::pick_name_ok;
-
-    #[test]
-    fn pick_names() {
-        for ok in ["a1b2c3.jpg", "pick-17_x.mp4", "v.mov"] {
-            assert!(pick_name_ok(ok), "{ok}");
-        }
-        for bad in ["", ".jpg", "../a.jpg", "a/b.jpg", "a.exe", "a.jpg.exe", "a b.jpg", "a\\b.mp4"] {
-            assert!(!pick_name_ok(bad), "{bad}");
-        }
-    }
 }

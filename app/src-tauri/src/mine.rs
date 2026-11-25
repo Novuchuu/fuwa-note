@@ -136,37 +136,6 @@ pub fn put(dir: &Path, key: &str, kind: &str, bytes: &[u8], room: Option<u64>) -
     Ok(())
 }
 
-/// Move a file the phone has already copied into the app's cache (RecentMedia.kt writes `cache/pick/<name>`)
-/// into the store under `key`. A move rather than a second copy, so a long video isn't written twice.
-pub fn adopt(dir: &Path, key: &str, kind: &str, src: &Path, room: Option<u64>) -> Result<(), String> {
-    if !valid_key(key) {
-        return Err("not a media key".into());
-    }
-    let size = std::fs::metadata(src).map_err(|_| "That file is gone. Pick it again.".to_string())?.len();
-    if size == 0 {
-        return Err("empty file".into());
-    }
-    if room.is_some_and(|free| free < RESERVE) {
-        return Err("There isn't enough space on this device for that file.".into());
-    }
-    let _one = WRITING.lock().unwrap_or_else(|e| e.into_inner());
-    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    let target = dir.join(format!("{}.{}", hex(key), ext_for(kind)));
-    for old in files_of(dir, key) {
-        if old != target {
-            let _ = std::fs::remove_file(old);
-        }
-    }
-    if std::fs::rename(src, &target).is_err() {
-        /* The cache may be on another disk: copy, then remove the cache copy. */
-        let tmp = dir.join(format!("{}.tmp", hex(key)));
-        std::fs::copy(src, &tmp).map_err(|e| e.to_string())?;
-        std::fs::rename(&tmp, &target).map_err(|e| e.to_string())?;
-        let _ = std::fs::remove_file(src);
-    }
-    Ok(())
-}
-
 /// The bytes stored under a key.
 pub fn get(dir: &Path, key: &str) -> Result<Vec<u8>, String> {
     if !valid_key(key) {
@@ -315,21 +284,5 @@ mod tests {
         assert_eq!(list(&dir).unwrap(), vec![]);
         assert!(!dir.join(format!("{}.tmp", hex("img:u-a:open"))).exists());
         let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    #[test]
-    fn adopt_moves_a_picked_file_in() {
-        let base = std::env::temp_dir().join(format!("fuwa-note-adopt-{}", std::process::id()));
-        let pick = base.join("pick");
-        let dir = base.join("mine");
-        std::fs::create_dir_all(&pick).unwrap();
-        let src = pick.join("abc123.mp4");
-        std::fs::write(&src, b"not really a video").unwrap();
-        adopt(&dir, "nte:clip1234", "video/mp4", &src, None).unwrap();
-        assert!(!src.exists());
-        assert_eq!(get(&dir, "nte:clip1234").unwrap(), b"not really a video");
-        assert!(adopt(&dir, "../evil", "video/mp4", &pick.join("abc123.mp4"), None).is_err());
-        assert!(adopt(&dir, "nte:gone1234", "video/mp4", &pick.join("missing.mp4"), None).is_err());
-        let _ = std::fs::remove_dir_all(base);
     }
 }

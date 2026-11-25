@@ -2,24 +2,13 @@
  * Photos and videos on lines. The files are kept by mine.rs (the app's own data folder); this side adds them,
  * shows them (as blob: addresses, loaded when first needed) and clears files no line uses any more.
  *
- * Adding:
- * - from the row of recent pictures (phone): RecentMedia.kt copies it into the cache, mine_adopt moves it in;
- * - from "All photos" or the camera (a file the page gets): photos are re-saved as WebP no bigger than 2560 px,
- *   videos are kept as they are.
- * A video also gets a still picture (its first frame), shown until it plays.
+ * Adding: the camera (or, on the PC, the file picker) hands the page a file. Photos are re-saved as WebP no
+ * bigger than 2560 px; videos (from a synced device or a file) are kept as they are and get a still picture
+ * (their first frame), shown until they play.
  */
 import type { Media } from './types';
 import { newId, wanted } from './store.svelte';
-import {
-  adoptPicked,
-  copyRecent,
-  inApp,
-  listStoredFiles,
-  readStoredFile,
-  removeStoredFile,
-  writeStoredFile,
-  type Recent
-} from './native';
+import { inApp, listStoredFiles, readStoredFile, removeStoredFile, writeStoredFile } from './native';
 
 const LONG_SIDE = 2560;
 /** Videos bigger than this are refused: a note isn't the place for a film, and it would be slow to sync. */
@@ -152,20 +141,6 @@ export async function fromFile(file: File, big: boolean): Promise<Media> {
     return videoMedia(key, file.type, file, big);
   }
   throw new Error('Only photos and videos can go in a note.');
-}
-
-/** One from the phone's row of recent pictures. Throws a message fit to show. */
-export async function fromRecent(r: Recent, big: boolean): Promise<Media> {
-  const key = 'nte:' + newId();
-  const c = await copyRecent(r.id);
-  await adoptPicked(key, c.kind, c.name);
-  if (!r.video) return { key, kind: c.kind, poster: '', w: c.w || r.w, h: c.h || r.h, dur: 0, big };
-  const blob = await readStoredFile(key, c.kind);
-  urls[key] = URL.createObjectURL(blob);
-  const m = await videoMedia(key, c.kind, blob, big);
-  if (!m.dur && r.dur) m.dur = Math.round(r.dur / 100) / 10;
-  if (!m.w) Object.assign(m, { w: r.w, h: r.h });
-  return m;
 }
 
 /** Remove stored files no line uses (a deleted line's photos). Run when the app opens. */

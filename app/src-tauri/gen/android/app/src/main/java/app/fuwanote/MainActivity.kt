@@ -24,19 +24,11 @@ class MainActivity : TauriActivity() {
     PairLinks.take(intent)
   }
 
-  // Android's answer to "Allow Fuwa Note to access photos and videos?" (RecentMedia.kt).
-  @Deprecated("Still called; the page only needs to know the question was answered.")
-  override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-    super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-    RecentMedia.answered(requestCode)
-  }
-
   // The page's bridges. The web view only loads the app's own pages.
   @SuppressLint("JavascriptInterface")
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
     webView.addJavascriptInterface(PairLinks.Bridge(), "FuwaPair")
     webView.addJavascriptInterface(Launch.Bridge(this), "FuwaLaunch")
-    webView.addJavascriptInterface(RecentMedia.Bridge(this), "FuwaRecent")
   }
 }

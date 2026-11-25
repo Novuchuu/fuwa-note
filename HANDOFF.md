@@ -9,7 +9,7 @@ The designs are on the "One-page notes app – 6 designs" canvas (rows P1, M4/M5
 | --- | --- |
 | Page (SvelteKit 5 + TypeScript) | Built. Type check clean, 19 page tests and the production build pass. Typing, Enter/Backspace, paste, reload, past days, editing a past day, photos small/big, a video with its still picture, the full-screen viewer, removing, light/dark and the back gesture were all tried in Chrome at phone size. |
 | Native (Rust, Tauri 2) | Compiles (Linux desktop check). 19 Rust tests pass, including pairing and a full sync with photos between two devices on this machine. |
-| Android | The project (`app/src-tauri/gen/android`) is Fuwa Focus's, renamed to `app.fuwanote` and stripped down. **Not built yet**: run `build-apk.bat`. `RecentMedia.kt` (the photo row) is new and has never been compiled, so a Kotlin slip is the most likely first error. |
+| Android | The project (`app/src-tauri/gen/android`) is Fuwa Focus's, renamed to `app.fuwanote` and stripped down. Builds and signs with `build-apk.bat` (first built 25 Nov 2026; the key is in `signing\`, not in git). |
 | Windows app | Not built yet: `build-desktop.bat`. |
 | Sync between real devices | Not tried yet. Same code as Fuwa Focus, with its own link scheme (`fuwanote://`) and ports (TCP 47331, UDP 47332), so both apps can be paired at once. |
 
@@ -23,13 +23,13 @@ The designs are on the "One-page notes app – 6 designs" canvas (rows P1, M4/M5
   line above, pasted line breaks become lines. After the last line there's always an empty "ghost" line that already
   has its future id, so typing into it never moves the keyboard. Empty lines are tidied away when the caret leaves.
 - **Past days** (`Flower.svelte`, `Menu.svelte`): holding the ✿ for 0.6 s fills a ring, then the panel slides up.
-- **Photos and videos** (`MediaBar.svelte`, `media.svelte.ts`, `RecentMedia.kt`, `mine.rs`):
-  - The rule: added to a line with words → small square at its end; added to an empty line → full width (`big`).
-  - Phone row: `RecentMedia.kt` asks Android for photo access, lists the newest 30 with thumbnails, and copies a picked
-    one into the app's cache (photos re-saved as JPEG ≤ 2560 px, so HEIC works). Rust `mine_adopt` moves it into
-    `mine/`. Videos get a still picture (first frame) made in the page.
-  - "All photos" and the camera use the normal file picker; photos are re-saved as WebP ≤ 2560 px.
+- **Photos** (`MediaBar.svelte`, `media.svelte.ts`, `mine.rs`):
+  - The bar only shows while the keyboard is up (the page is clearly shorter than its tallest at that width);
+    putting the keyboard away also takes the caret out of the line. It has the camera and Done.
+  - The rule: taken on a line with words → small square at its end; on an empty line → full width (`big`).
+  - Photos are re-saved as WebP ≤ 2560 px. Videos (only from sync for now) get a still picture (first frame).
   - Files no line uses are deleted when the app opens (`clearUnused`).
+  - The earlier row of recent photos (and its photo permission) was removed on 25 Nov 2026 at the user's request.
 - **Sync** (`sync.ts`, `syncRun.svelte.ts`, `p2p.rs`, `sync.rs`): Fuwa Focus's pairing and transport. Combining is
   per line: the newest `ed` wins, a deletion wins a tie. The phone syncs on open, on coming back, every 3 minutes,
   and 20 s after a change; the PC answers. Anything typed during a sync is kept (the result is combined again with the
@@ -37,10 +37,9 @@ The designs are on the "One-page notes app – 6 designs" canvas (rows P1, M4/M5
 
 ## Try next
 
-1. `build-apk.bat`, install on the phone, and go through: type, Enter, Backspace, hold the ✿, a past day, the photo
-   row (allow access), a video, full screen, dark mode.
+1. Install the APK on the phone and go through: type, Enter, Backspace, hold the ✿, a past day, the camera,
+   full screen, dark mode.
 2. `build-desktop.bat`, pair the phone with the PC, write on one, check the other.
-3. If Android 14+ "limited access" is chosen, check that "Choose more" lets you add photos to the selection.
 4. A home-screen widget or quick "new note" shortcut could come later; the app is deliberately tiny until then.
 
 ## Rules the code follows (same as Fuwa Focus)

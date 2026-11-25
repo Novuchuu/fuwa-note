@@ -6,9 +6,9 @@ One soft page of notes a day. Open it, write, close it. Fuwa Focus's quiet littl
 - **Hold the ✿** to see past days (only days you wrote something on). Tap one to open it; you can edit it too.
   "back to today" brings you home.
 - The **⚙** in past days opens Settings: **Sync** and **Light or dark** (follows the device unless you pick one).
-- While typing, a bar sits on the keyboard: **Photo or video** opens a row of your newest photos and videos
-  (the camera is first, "All photos" finds older ones). Added to a line with words, a picture is a small square at
-  the end of the line; added to an empty line, it's full width. Tap a picture to see it full screen (or remove it).
+- While the keyboard is up, a bar sits on it with the **camera** and Done. A photo taken on a line with words is a
+  small square at the end of the line; on an empty line, it's full width. Tap a picture to see it full screen (or
+  remove it).
 - **Sync** works like Fuwa Focus's: pair once by scanning the PC's QR code with the phone's camera (or typing its 6
   digits), then the two sync on the same Wi-Fi while the app is open on both. No server, no account.
 

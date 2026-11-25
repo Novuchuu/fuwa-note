@@ -3,13 +3,6 @@
     <!-- Sync with a paired PC on the same Wi-Fi (p2p.rs). Nothing else goes on the network. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- Fuwa Note: the row of recent photos and videos above the keyboard (RecentMedia.kt). Android asks once.
-         Android 14 and later also let the person pick only some photos ("Allow limited access"). -->
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
-    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
-
     <application
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"

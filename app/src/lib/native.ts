@@ -1,6 +1,5 @@
 /*
- * Everything that needs the native app shell: the notes file, photos and videos, the phone's recent pictures,
- * and sync. In a plain browser (`npm run dev`) these quietly do nothing, or fall back to the browser.
+ * Everything that needs the native app shell: the notes file, photos and videos, and sync. In a plain browser (`npm run dev`) these quietly do nothing, or fall back to the browser.
  * Mostly taken from Fuwa Focus's native.ts.
  */
 import { invoke } from '@tauri-apps/api/core';
@@ -58,115 +57,8 @@ export async function writeStoredFile(key: string, blob: Blob): Promise<void> {
   }
 }
 
-/** Phone: move a file RecentMedia.kt copied into the app's cache into the store under `key`. */
-export async function adoptPicked(key: string, kind: string, name: string): Promise<void> {
-  try {
-    await invoke('mine_adopt', { key, kind, name });
-  } catch (e) {
-    throw new Error(typeof e === 'string' && e.includes('space') ? e : "That file couldn't be saved.");
-  }
-}
-
 export async function removeStoredFile(key: string): Promise<void> {
   if (inApp()) await invoke('mine_del', { key });
-}
-
-/* ---------- the phone's recent photos and videos (RecentMedia.kt) ---------- */
-
-export interface Recent {
-  /** "image:123" or "video:456" */
-  id: string;
-  video: boolean;
-  /** Video length in ms. */
-  dur: number;
-  w: number;
-  h: number;
-  /** A small JPEG as a data: address, or "" when the phone gave none. */
-  thumb: string;
-}
-
-interface RecentBridge {
-  state(): string;
-  answered(): number;
-  ask(): void;
-  settings(): void;
-  load(n: number): string;
-  copy(id: string): string;
-  take(ticket: string): string;
-}
-
-const recentBridge = (): RecentBridge | null => {
-  const b = (globalThis as unknown as { FuwaRecent?: RecentBridge }).FuwaRecent;
-  return b && typeof b.load === 'function' ? b : null;
-};
-
-/** Whether this device can show its recent photos in a row (the Android app). */
-export const hasRecent = (): boolean => !!recentBridge();
-
-/** 'all', 'some' (Android's "limited access"), or 'none'. */
-export function recentAccess(): 'all' | 'some' | 'none' {
-  const s = recentBridge()?.state();
-  return s === 'all' || s === 'some' ? s : 'none';
-}
-
-/** Android's own question about photos. Resolves once it's answered (or after a minute). */
-export async function askRecentAccess(): Promise<'all' | 'some' | 'none'> {
-  const b = recentBridge();
-  if (!b) return 'none';
-  const before = b.answered();
-  b.ask();
-  const until = Date.now() + 60_000;
-  while (Date.now() < until && b.answered() === before) await wait(250);
-  return recentAccess();
-}
-
-/** The app's page in Android's settings, for when Android won't ask again. */
-export function openAppSettings(): void {
-  recentBridge()?.settings();
-}
-
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-/** Poll a ticket from the bridge until its result is there. */
-async function ticket(b: RecentBridge, t: string, limit: number): Promise<string> {
-  const until = Date.now() + limit;
-  while (Date.now() < until) {
-    const r = b.take(t);
-    if (r) return r;
-    await wait(60);
-  }
-  throw new Error('The phone took too long.');
-}
-
-/** The newest photos and videos, newest first. */
-export async function recentMedia(n = 30): Promise<Recent[]> {
-  const b = recentBridge();
-  if (!b) return [];
-  try {
-    const raw = JSON.parse(await ticket(b, b.load(n), 20_000));
-    if (!Array.isArray(raw)) return [];
-    return raw
-      .filter((x) => x && typeof x.id === 'string' && /^(image|video):\d+$/.test(x.id))
-      .map((x) => ({
-        id: x.id,
-        video: x.video === true,
-        dur: Number(x.dur) || 0,
-        w: Number(x.w) || 0,
-        h: Number(x.h) || 0,
-        thumb: typeof x.thumb === 'string' && x.thumb.startsWith('data:image/jpeg;base64,') ? x.thumb : ''
-      }));
-  } catch {
-    return [];
-  }
-}
-
-/** Copy one recent photo or video into the app's cache. Returns its cache name, type and (photos) size. */
-export async function copyRecent(id: string): Promise<{ name: string; kind: string; w: number; h: number }> {
-  const b = recentBridge();
-  if (!b) throw new Error('Not on this device.');
-  const r = JSON.parse(await ticket(b, b.copy(id), 120_000));
-  if (!r || typeof r.name !== 'string' || typeof r.kind !== 'string' || r.error) throw new Error("That one couldn't be added.");
-  return { name: r.name, kind: r.kind, w: Number(r.w) || 0, h: Number(r.h) || 0 };
 }
 
 /* ---------- sync (src-tauri/src/p2p.rs and sync.rs, from Fuwa Focus) ---------- */
