@@ -38,7 +38,7 @@ if not exist "%KS%" (
   call "%JAVA_HOME%\bin\keytool.exe" -genkeypair -keystore "%KS%" -alias fuwanote -keyalg RSA -keysize 4096 -validity 36500 -storepass:file "%PW%" -keypass:file "%PW%" -dname "CN=Fuwa Note" >> "%LOG%" 2>&1
   if errorlevel 1 goto fail
 )
-call "%BT%\apksigner.bat" sign --ks "%KS%" --ks-key-alias fuwanote --ks-pass "file:%PW%" --key-pass "file:%PW%" --out "%OUT%\fuwa-note-latest.apk" "%APK%" >> "%LOG%" 2>&1
+call "%BT%\apksigner.bat" sign --ks "%KS%" --ks-key-alias fuwanote --ks-pass "file:%PW%" --out "%OUT%\fuwa-note-latest.apk" "%APK%" >> "%LOG%" 2>&1
 if errorlevel 1 goto fail
 echo DONE> "%OUT%\build-status.txt"
 echo Done: apk\fuwa-note-latest.apk

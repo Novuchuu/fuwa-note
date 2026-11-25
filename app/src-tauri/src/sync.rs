@@ -111,6 +111,7 @@ fn ensure_host(app: &AppHandle) -> Result<Arc<p2p::HostState>, String> {
 }
 
 /// At start-up (PC only): listen if a phone is already paired.
+#[cfg(desktop)]
 pub fn start(app: &AppHandle) {
     let Ok(dir) = sync_dir(app) else { return };
     if !p2p::peers(&dir).is_empty() {
