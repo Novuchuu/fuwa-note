@@ -4,9 +4,9 @@
    * 6 digits; after that they sync on the same Wi-Fi while the app is open), and light or dark.
    */
   import { onMount, onDestroy } from 'svelte';
-  import { S, setLook } from './store.svelte';
+  import { S, setLook, saveNow } from './store.svelte';
   import type { Look } from './types';
-  import { canSync, onDesktopApp, syncForget, syncOffer, syncOfferCancel, syncPair, type PairOffer } from './native';
+  import { canSync, onDesktopApp, syncForget, syncOffer, syncOfferCancel, syncPair, updateInfo, updateStart, type PairOffer, type UpdateInfo } from './native';
   import { sync, refreshPeers, syncWith } from './syncRun.svelte';
 
   let { onback }: { onback: () => void } = $props();
@@ -100,6 +100,26 @@
       pairing = false;
     }
   }
+
+  /* Updates (the same as Fuwa Focus's): only on the PC that has the project folder; hidden everywhere else. */
+  let upd = $state<UpdateInfo | null>(null);
+  let updMsg = $state('');
+  let updAsk = $state(false);
+  const when = (secs: number) => new Date(secs * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  async function checkUpdates(say = true) {
+    upd = await updateInfo();
+    if (say && upd) updMsg = upd.newer ? '' : 'You have the latest version.';
+  }
+  async function runUpdate() {
+    updAsk = false;
+    updMsg = 'Opening the updater.';
+    /* The app closes itself for the update, so the notes are written first. */
+    await saveNow();
+    if (!(await updateStart())) updMsg = "The updater couldn't start. Run \"Update desktop app\" in the project folder instead.";
+  }
+  onMount(() => {
+    checkUpdates(false);
+  });
 
   const looks: [Look, string][] = [
     ['auto', 'Device'],
@@ -201,6 +221,31 @@
       {/each}
     </div>
   </section>
+
+  {#if upd}
+    <section class="card">
+      <div class="title">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5" /><path d="M5 19h14" /></svg>
+        <div>
+          <b>Updates</b>
+          <span>{#if upd.newer}An update is ready ({when(upd.changed)}){:else}Built {when(upd.built)}{/if}</span>
+        </div>
+      </div>
+      {#if updAsk}
+        <p class="note">Fuwa Note closes, rebuilds (a few minutes) and opens again. Your notes are kept.</p>
+        <div class="updRow">
+          <button type="button" class="btn quiet" onclick={() => (updAsk = false)}>Not now</button>
+          <button type="button" class="btn go" onclick={runUpdate}>Update</button>
+        </div>
+      {:else}
+        <div class="updRow">
+          <button type="button" class="btn" onclick={() => checkUpdates()}>Check</button>
+          <button type="button" class="btn go" onclick={() => (updAsk = true)}>{upd.newer ? 'Update now' : 'Rebuild anyway'}</button>
+        </div>
+      {/if}
+      {#if updMsg}<p class="msg" role="status">{updMsg}</p>{/if}
+    </section>
+  {/if}
 </div>
 
 {#if forgetting}
@@ -217,6 +262,13 @@
 {/if}
 
 <style>
+  .updRow {
+    display: flex;
+    gap: 8px;
+  }
+  .updRow .btn {
+    flex: 1;
+  }
   .split {
     border: 0;
     border-top: 1px solid var(--rule, #d9d9e2);

@@ -8,6 +8,7 @@ mod mine;
 mod p2p;
 mod state;
 mod sync;
+mod update;
 
 /// The saved notes, read once at start. None on a first start. See state.rs.
 #[tauri::command(async)]
@@ -30,6 +31,23 @@ fn save_state(app: tauri::AppHandle, data: String) -> Result<Option<u64>, String
 fn storage_room(app: tauri::AppHandle) -> Option<u64> {
     let dir = app.path().app_data_dir().ok()?;
     state::free_space(&dir)
+}
+
+/// Whether this copy can update itself from the project folder on this PC, and whether there is anything new.
+/// See update.rs (the same as Fuwa Focus's Settings → Updates).
+#[tauri::command]
+fn update_info() -> update::UpdateInfo {
+    update::info()
+}
+
+/// Open the updater window (tools/updater.ps1) and close the app so it can be replaced.
+#[tauri::command]
+fn update_start(app: tauri::AppHandle) -> bool {
+    let started = update::start();
+    if started {
+        app.exit(0);
+    }
+    started
 }
 
 /// Where photos and videos are kept: `mine/` in the app's private data folder. See mine.rs.
@@ -114,7 +132,9 @@ pub fn run() {
             mine_del,
             load_state,
             save_state,
-            storage_room
+            storage_room,
+            update_info,
+            update_start
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

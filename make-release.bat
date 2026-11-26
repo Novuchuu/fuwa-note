@@ -1,6 +1,6 @@
 @echo off
-rem Makes a GitHub release in one go: gets the latest code from GitHub, builds the APK (build-apk.bat), and
-rem publishes it as a release with the notes from CHANGELOG.md. It asks before publishing anything.
+rem Makes a GitHub release in one go: gets the latest code from GitHub, builds both apps (build-all.bat), and
+rem publishes them as a release with the notes from CHANGELOG.md. It asks before publishing anything.
 rem Same as Fuwa Focus's make-release.bat.
 rem
 rem   make-release.bat           get the code, build, publish
@@ -83,13 +83,10 @@ if errorlevel 1 (
 
 rem ---------- build ----------
 if /i not "%~1"=="nobuild" (
-  echo   Building the APK ^(several minutes^)...
-  call "%HERE%build-apk.bat"
+  call "%HERE%build-all.bat" nopause
   if errorlevel 1 goto fail
-  copy /y "%HERE%apk\fuwa-note-latest.apk" "%REL%\fuwa-note-%VER%.apk" >nul
-  powershell -NoProfile -Command "Get-ChildItem -LiteralPath '%REL%' -Filter *.apk | ForEach-Object { (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLower() + '  ' + $_.Name } | Set-Content -Encoding ascii -LiteralPath '%REL%\SHA256SUMS.txt'"
 )
-for %%f in ("fuwa-note-%VER%.apk" "SHA256SUMS.txt") do (
+for %%f in ("fuwa-note-%VER%-setup.exe" "fuwa-note-%VER%.apk" "SHA256SUMS.txt") do (
   if not exist "%REL%\%%~f" (
     echo   %%~f is missing from release\%VER%. Run without "nobuild" to build it.
     goto fail
@@ -99,6 +96,7 @@ for %%f in ("fuwa-note-%VER%.apk" "SHA256SUMS.txt") do (
 rem ---------- publish ----------
 echo.
 echo   Ready: Fuwa Note %VER%
+echo     release\%VER%\fuwa-note-%VER%-setup.exe
 echo     release\%VER%\fuwa-note-%VER%.apk
 echo     release\%VER%\SHA256SUMS.txt
 echo   Notes: release\%VER%\notes.md  ^(from CHANGELOG.md^)
@@ -109,7 +107,7 @@ if errorlevel 2 (
   echo   Not published. Run "make-release.bat nobuild" when you're ready.
   goto fail
 )
-gh release create v%VER% --repo %REPO% --target %SHA% --title "Fuwa Note %VER%" --notes-file "%NOTES%" "%REL%\fuwa-note-%VER%.apk" "%REL%\SHA256SUMS.txt"
+gh release create v%VER% --repo %REPO% --target %SHA% --title "Fuwa Note %VER%" --notes-file "%NOTES%" "%REL%\fuwa-note-%VER%-setup.exe" "%REL%\fuwa-note-%VER%.apk" "%REL%\SHA256SUMS.txt"
 if errorlevel 1 goto fail
 echo.
 echo   Published: https://github.com/%REPO%/releases/tag/v%VER%

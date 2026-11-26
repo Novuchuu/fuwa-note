@@ -9,6 +9,7 @@ $m = [regex]::Match($text, $pattern)
 if (-not $m.Success -or -not $m.Groups[1].Value.Trim()) { exit 1 }
 $notes = $m.Groups[1].Value.Trim() + "`n`n### Downloads`n" +
   "- **Android:** ``fuwa-note-$Version.apk```n" +
-  "- ``SHA256SUMS.txt`` to check the file`n"
+  "- **Windows:** ``fuwa-note-$Version-setup.exe`` (Windows may say ""unknown publisher"": More info, then Run anyway)`n" +
+  "- ``SHA256SUMS.txt`` to check the files`n"
 [IO.File]::WriteAllText($Out, $notes, (New-Object Text.UTF8Encoding $false))
 exit 0

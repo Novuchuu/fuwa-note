@@ -124,6 +124,35 @@ export function syncOfferCancel(): void {
   if (canSync()) invoke('sync_offer_cancel').catch(() => {});
 }
 
+/* ---------- updating the PC copy from the project folder (src-tauri/src/update.rs, from Fuwa Focus) ---------- */
+
+export interface UpdateInfo {
+  available: boolean;
+  newer: boolean;
+  /** Seconds since 1970. */
+  built: number;
+  changed: number;
+}
+/** Only on the PC that has the project folder; null everywhere else. */
+export async function updateInfo(): Promise<UpdateInfo | null> {
+  if (!onDesktopApp()) return null;
+  try {
+    const u = await invoke<UpdateInfo>('update_info');
+    return u && u.available ? { available: true, newer: !!u.newer, built: Number(u.built) || 0, changed: Number(u.changed) || 0 } : null;
+  } catch {
+    return null;
+  }
+}
+/** Opens the updater window; the app closes itself so it can be replaced. Resolves false if it could not start. */
+export async function updateStart(): Promise<boolean> {
+  if (!onDesktopApp()) return false;
+  try {
+    return !!(await invoke<boolean>('update_start'));
+  } catch {
+    return false;
+  }
+}
+
 /** Phone: tell the native side what this phone is called, for the devices it pairs and syncs with. */
 export function syncSetName(name: string): void {
   if (canSync()) invoke('sync_set_name', { name }).catch(() => {});

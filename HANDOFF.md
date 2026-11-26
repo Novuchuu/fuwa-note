@@ -52,10 +52,16 @@ The designs are on the "One-page notes app – 6 designs" canvas (rows P1, M4/M5
   PC, minus the explaining); a link from a phone carries `&t=phone`. The page answers as host on phones too, refusing (`begin` → '')
   while it's mid-sync itself. Rust test `two_phones_pair_and_either_can_start_a_sync`.
 
-## Releases
+## Building, updating on this PC, releases (all the same as Fuwa Focus)
 
-Double-click **`make-release.bat`** (same as Fuwa Focus's): it gets `main` from GitHub, builds the APK with
-`build-apk.bat`, writes the notes from this version's CHANGELOG section (`tools/release-notes.ps1`) and, after asking,
+- **`Install Fuwa Note.bat`** / **`Update desktop app.bat`** / ⚙ → Updates (PC only, when the project folder is
+  there: `src-tauri/src/update.rs`): `tools/updater.ps1`, a small window that builds the Windows installer, installs it
+  over the old copy and reopens the app. Log: `tools/last-update-log.txt`. Console version: `tools/install-plain.bat`.
+- **`build-all.bat`** (double-click: the build window `tools/builder.ps1`, which also makes the "Build Fuwa Note" and
+  "Update Fuwa Note on this PC" shortcuts): Windows installer + signed APK into `release\<version>\` with SHA256SUMS.txt.
+  `tools/bump-version.py <version>` sets the version everywhere.
+
+Double-click **`make-release.bat`**: it gets `main` from GitHub, builds both with `build-all.bat`, writes the notes from this version's CHANGELOG section (`tools/release-notes.ps1`) and, after asking,
 publishes `v<version>` with `fuwa-note-<version>.apk` and `SHA256SUMS.txt`. Bump the version first (app/package.json,
 package-lock.json, src-tauri/tauri.conf.json, Cargo.toml) and add a `## <version> (date)` section to CHANGELOG.md.
 

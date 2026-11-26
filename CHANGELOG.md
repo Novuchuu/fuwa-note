@@ -10,6 +10,10 @@
   another phone to scan or type. Phones answer sync while the app is open, so every device syncs with whichever
   others are on the Wi-Fi, and notes travel across all of them like a mesh. Paired devices show a phone or a
   computer for what they are.
+- **Windows app**, built and installed with **Install Fuwa Note.bat** (a small window shows the steps). On the PC
+  where the project folder is, ⚙ → Updates rebuilds and reinstalls it when the code changes, like Fuwa Focus.
+- **Build Fuwa Note** (build-all.bat): the Windows installer and the signed APK in `release\<version>\`, with
+  SHA256SUMS.txt; make-release.bat publishes both.
 - **What's new**: after an update, a little card shows what changed, once per device (like Fuwa Focus).
 - Less explaining text when pairing.
 
