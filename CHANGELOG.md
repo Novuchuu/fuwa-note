@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (26 November 2026)
 
 - **Select all selects the whole page.** Ctrl+A, or "Select all" in the phone's text menu, now selects every line
   of the day, not just the one being typed in. Copy and Share give all the words, one line each; typing, pasting,
