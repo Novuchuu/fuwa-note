@@ -44,4 +44,6 @@ export interface AppState {
   lines: Line[];
   /** Light or dark: 'auto' follows the device. Kept on each device; never synced. */
   look: Look;
+  /** The newest "What's new" seen on this device ('' before any). Never synced. */
+  news: string;
 }

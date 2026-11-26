@@ -10,6 +10,7 @@
   another phone to scan or type. Phones answer sync while the app is open, so every device syncs with whichever
   others are on the Wi-Fi, and notes travel across all of them like a mesh. Paired devices show a phone or a
   computer for what they are.
+- **What's new**: after an update, a little card shows what changed, once per device (like Fuwa Focus).
 - Less explaining text when pairing.
 
 ## 0.1.0 (25 November 2026)

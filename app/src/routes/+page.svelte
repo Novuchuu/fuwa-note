@@ -6,7 +6,7 @@
   import { onMount } from 'svelte';
   import '../app.css';
   import type { Line, Media } from '$lib/types';
-  import { S, storage, openStorage, saveNow } from '$lib/store.svelte';
+  import { S, storage, openStorage, saveNow, save } from '$lib/store.svelte';
   import { longDay } from '$lib/days';
   import { clock, startClock } from '$lib/clock.svelte';
   import { applyLook } from '$lib/look.svelte';
@@ -18,6 +18,8 @@
   import MediaBar from '$lib/MediaBar.svelte';
   import Menu from '$lib/Menu.svelte';
   import Viewer from '$lib/Viewer.svelte';
+  import WhatsNew from '$lib/WhatsNew.svelte';
+  import { NEWS_VERSION } from '$lib/whatsNew';
 
   /** The page on screen: '' is today (and follows it past midnight). */
   let picked = $state('');
@@ -25,6 +27,14 @@
   const past = $derived(day !== clock.today);
 
   let menu = $state(false);
+  let newsClosed = $state(false);
+  /* A fresh install has nothing new to hear about: mark this version's notes as seen (before anything is drawn). */
+  $effect.pre(() => {
+    if (storage.ready && !S.news && !S.lines.length) {
+      S.news = NEWS_VERSION;
+      save();
+    }
+  });
   let view = $state<{ line: string; m: Media } | null>(null);
   let lines = $state<ReturnType<typeof Lines>>();
 
@@ -125,6 +135,11 @@
     {#if still}
       <Viewer lineId={v.line} m={still} onclose={() => (view = null)} />
     {/if}
+  {/if}
+
+  <!-- "What's new" once after an update. A fresh install (nothing written yet) skips it. -->
+  {#if S.news !== NEWS_VERSION && !newsClosed && !link && !sync.ask}
+    <WhatsNew onclose={() => (newsClosed = true)} />
   {/if}
 
   {#if sync.ask}
