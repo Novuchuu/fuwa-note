@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Sync with a paired PC on the same Wi-Fi (p2p.rs). Nothing else goes on the network. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Sync: hear "where are you?" broadcasts from the other devices on the Wi-Fi (MainActivity, while open). -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 
     <application
         android:icon="@mipmap/ic_launcher"

@@ -131,7 +131,6 @@
     <div class="ask">
       <div class="box" role="alertdialog" aria-label="Pair">
         <p>Pair with {sync.ask.name}?</p>
-        <p class="sub">Its notes and these will sync on the same Wi-Fi.</p>
         <div class="row">
           <button type="button" class="btn" onclick={() => answerPair(false)}>No</button>
           <button type="button" class="btn go" onclick={() => answerPair(true)}>Pair</button>
@@ -144,7 +143,7 @@
     <div class="ask">
       <div class="box" role="alertdialog" aria-label="Pair">
         <p>Pair with {link.name}?</p>
-        {#if linkMsg}<p class="sub">{linkMsg}</p>{:else}<p class="sub">Say yes on the PC too.</p>{/if}
+        {#if linkMsg}<p class="sub">{linkMsg}</p>{/if}
         <div class="row">
           <button type="button" class="btn" onclick={() => (link = null)}>Cancel</button>
           <button type="button" class="btn go" onclick={pairFromLink} disabled={linking}>{linking ? 'Pairing…' : 'Pair'}</button>

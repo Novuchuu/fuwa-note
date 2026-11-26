@@ -14,8 +14,10 @@
    *   once something is typed. It already has the id it will get, so the same textarea stays on screen and the
    *   keyboard never loses its place.
    * - A line left empty (no words, no photos) is tidied away when the caret leaves it.
+   * - Select all (Ctrl+A, or "Select all" in the phone's text menu: MainActivity.kt passes it here) selects the
+   *   whole page, not just one line; holding a word still selects inside its line as usual. See selectWhole().
    */
-  import { tick } from 'svelte';
+  import { tick, onMount } from 'svelte';
   import type { Line, Media } from './types';
   import { S, linesOn, hasContent, addLine, setText, splitLine, joinUp, removeLine, newId } from './store.svelte';
   import Pic from './Pic.svelte';
@@ -111,7 +113,12 @@
   function keydown(id: string, e: KeyboardEvent) {
     const el = e.currentTarget as HTMLTextAreaElement;
     if (e.isComposing) return;
-    if (e.key === 'Enter' && !e.shiftKey) {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'a') {
+      if (page.some(hasContent)) {
+        e.preventDefault();
+        void selectWhole();
+      }
+    } else if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       enter(id, el);
     } else if (e.key === 'Backspace' && atStart(el)) {
@@ -168,6 +175,150 @@
     editing.empty = !l || l.x.trim() === '';
   });
 
+  /* ---------- select all: the whole page ---------- */
+
+  /*
+   * Each line is its own text box, and a selection can't cross from one to the next. So "Select all" shows the
+   * page as one editable block for as long as it's selected: a copy of the lines on screen (pictures too), with
+   * everything in it selected, so the phone's own Cut, Copy, Paste and Share work on the whole page.
+   * - Copy and Share copy the words, one line each.
+   * - Typing, pasting, Cut or Delete replace the whole page (the words become lines again).
+   * - Tapping somewhere (the selection goes) puts the caret back in that line, as normal.
+   * Only this block's own element belongs to Svelte; its insides are a plain copy, so nothing the phone's
+   * keyboard does to them can trip up the page.
+   */
+  let linesEl = $state<HTMLDivElement>();
+  let allEl = $state<HTMLDivElement>();
+  let whole = $state(false);
+
+  const pageText = () =>
+    page
+      .filter((l) => l.x.trim() !== '')
+      .map((l) => l.x)
+      .join('\n');
+
+  /** Select the whole page. False when there's nothing on it to select. */
+  export async function selectWhole(): Promise<boolean> {
+    if (whole) return true;
+    if (!linesEl || !page.some(hasContent)) return false;
+    const copy = linesEl.cloneNode(true) as HTMLElement;
+    const live = Array.from(linesEl.querySelectorAll('textarea'));
+    Array.from(copy.querySelectorAll('textarea')).forEach((ta, i) => {
+      const id = ta.id.slice(3);
+      if (isGhost(id)) {
+        ta.closest('.line')?.remove();
+        return;
+      }
+      const t = document.createElement('div');
+      t.className = 'txt';
+      t.dataset.id = id;
+      t.textContent = live[i]?.value ?? '';
+      ta.replaceWith(t);
+    });
+    for (const el of Array.from(copy.querySelectorAll('button, img, video'))) {
+      el.setAttribute('contenteditable', 'false');
+      el.setAttribute('tabindex', '-1');
+    }
+    whole = true;
+    await tick();
+    if (!allEl) return false;
+    allEl.replaceChildren(...Array.from(copy.childNodes));
+    allEl.focus({ preventScroll: true });
+    getSelection()?.selectAllChildren(allEl);
+    return true;
+  }
+
+  /** Back to the lines: the caret goes into `at` (a line and where in it), or nowhere. */
+  function leaveWhole(at?: { id: string; caret: number }) {
+    if (!whole) return;
+    whole = false;
+    allEl?.replaceChildren();
+    if (at && page.some((l) => l.id === at.id)) focusLine(at.id, at.caret);
+  }
+
+  /** The whole page becomes `text` (empty: the page is cleared), and the caret goes to its end. */
+  function replaceWhole(text: string) {
+    for (const l of page) removeLine(l.id);
+    const parts = text.replace(/\s+$/, '').split(/\r\n|\r|\n/);
+    let last = '';
+    if (parts.join('') !== '') {
+      last = addLine(day, { text: parts[0] });
+      for (const p of parts.slice(1)) last = addLine(day, { after: last, text: p });
+    }
+    whole = false;
+    allEl?.replaceChildren();
+    if (last) focusLine(last);
+    else typeAtEnd();
+  }
+
+  function wholeBeforeInput(e: InputEvent) {
+    /* A keyboard still putting a word together can't be stopped: wholeInput takes what it typed. */
+    if (e.inputType === 'insertCompositionText') return;
+    e.preventDefault();
+    const t = e.inputType;
+    if (t.startsWith('delete')) replaceWhole('');
+    else if (t === 'insertText' || t === 'insertReplacementText') replaceWhole(e.data ?? e.dataTransfer?.getData('text/plain') ?? '');
+    else if (t === 'insertFromPaste' || t === 'insertFromDrop') replaceWhole(e.dataTransfer?.getData('text/plain') ?? '');
+    else if (t === 'insertParagraph' || t === 'insertLineBreak') replaceWhole('');
+  }
+  function wholeInput() {
+    if (whole && allEl) replaceWhole(allEl.innerText ?? '');
+  }
+  function wholeCopy(e: ClipboardEvent, cut: boolean) {
+    e.preventDefault();
+    e.clipboardData?.setData('text/plain', pageText());
+    if (cut) replaceWhole('');
+  }
+  function wholePaste(e: ClipboardEvent) {
+    e.preventDefault();
+    replaceWhole(e.clipboardData?.getData('text/plain') ?? '');
+  }
+  function wholeKey(e: KeyboardEvent) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') e.preventDefault();
+    else if (e.key === 'Escape') leaveWhole();
+    else if (e.key.startsWith('Arrow')) {
+      e.preventDefault();
+      const up = e.key === 'ArrowUp' || e.key === 'ArrowLeft';
+      const l = up ? page[0] : page[page.length - 1];
+      leaveWhole(l ? { id: l.id, caret: up ? 0 : l.x.length } : undefined);
+    }
+  }
+
+  /* The selection went (a tap somewhere): back to the lines, with the caret where the tap was. */
+  onMount(() => {
+    const changed = () => {
+      if (!whole || !allEl) return;
+      const sel = getSelection();
+      if (!sel || !sel.rangeCount) return leaveWhole();
+      if (!sel.isCollapsed && allEl.contains(sel.anchorNode)) return;
+      if (!allEl.contains(sel.anchorNode)) return leaveWhole();
+      const node = sel.anchorNode;
+      const el = (node instanceof Element ? node : node?.parentElement) ?? null;
+      const txt = el?.closest('.txt') as HTMLElement | null;
+      const id = txt?.dataset.id ?? (el?.closest('.line')?.querySelector('.txt') as HTMLElement | null)?.dataset.id ?? '';
+      let caret = 0;
+      if (txt && node) {
+        const r = document.createRange();
+        r.setStart(txt, 0);
+        r.setEnd(node, sel.anchorOffset);
+        caret = r.toString().length;
+      }
+      leaveWhole(id ? { id, caret } : undefined);
+    };
+    document.addEventListener('selectionchange', changed);
+    /* "Select all" from the phone's text menu (MainActivity.kt): only for a line being typed in. */
+    const w = window as unknown as { fuwaSelectAll?: () => boolean };
+    w.fuwaSelectAll = () => {
+      if (!document.activeElement?.id?.startsWith('ln-')) return false;
+      void selectWhole();
+      return true;
+    };
+    return () => {
+      document.removeEventListener('selectionchange', changed);
+      delete w.fuwaSelectAll;
+    };
+  });
+
   /** Tapping the empty space below the lines: type at the end. */
   export function typeAtEnd() {
     const last = rows[rows.length - 1];
@@ -193,7 +344,27 @@
   }
 </script>
 
-<div class="lines">
+{#if whole}
+  <!-- The page while all of it is selected (selectWhole). Its insides are a copy, put in by hand. -->
+  <div
+    bind:this={allEl}
+    class="lines whole"
+    role="textbox"
+    aria-multiline="true"
+    aria-label="The whole page, selected"
+    tabindex="-1"
+    contenteditable="true"
+    spellcheck="false"
+    onbeforeinput={wholeBeforeInput}
+    oninput={wholeInput}
+    oncopy={(e) => wholeCopy(e, false)}
+    oncut={(e) => wholeCopy(e, true)}
+    onpaste={wholePaste}
+    onkeydown={wholeKey}
+    onblur={() => setTimeout(() => document.activeElement !== allEl && leaveWhole(), 0)}
+  ></div>
+{/if}
+<div class="lines" class:off={whole} bind:this={linesEl}>
   {#each rows as l (l.id)}
     {@const big = l.m.filter((m) => m.big)}
     {@const small = l.m.filter((m) => !m.big)}
@@ -268,6 +439,25 @@
   }
   textarea:focus {
     outline: none;
+  }
+  .lines.off {
+    display: none;
+  }
+  .whole {
+    outline: none;
+    caret-color: transparent;
+  }
+  /* The words of each line in the selected page look just like the text boxes they stand in for. */
+  .whole :global(.txt) {
+    flex: 1;
+    min-width: 0;
+    min-height: 1.45em;
+    font-family: var(--display);
+    font-size: 19px;
+    line-height: 1.45;
+    color: var(--ink);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
   textarea::placeholder {
     color: var(--ink-soft);

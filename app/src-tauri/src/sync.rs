@@ -28,6 +28,30 @@ fn media_dir(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(app.path().app_data_dir().map_err(|e| e.to_string())?.join(crate::mine::FOLDER))
 }
 
+/// A phone's name, from the page (the phone's model), shown to the device it pairs or syncs with.
+fn phone_name() -> &'static Mutex<String> {
+    static N: OnceLock<Mutex<String>> = OnceLock::new();
+    N.get_or_init(|| Mutex::new("Phone".into()))
+}
+
+/// This device's name as the others see it: the computer's name on a PC, the phone's model on a phone.
+fn my_name() -> String {
+    if cfg!(mobile) { phone_name().lock().unwrap().clone() } else { pc_name() }
+}
+
+/// Phone: the page says what this phone is called (its model), for the devices it pairs with.
+#[tauri::command]
+pub fn sync_set_name(name: String) {
+    let n: String = name.chars().filter(|c| !c.is_control()).take(40).collect();
+    if n.trim().is_empty() || !cfg!(mobile) {
+        return;
+    }
+    *phone_name().lock().unwrap() = n.clone();
+    if let Some(st) = host().lock().unwrap().as_ref() {
+        st.set_name(&n);
+    }
+}
+
 /// This computer's name, shown on the phone ("Pair with Desk-PC?").
 fn pc_name() -> String {
     let n = std::env::var("COMPUTERNAME").or_else(|_| std::env::var("HOSTNAME")).unwrap_or_default();
@@ -93,8 +117,9 @@ fn host() -> &'static Mutex<Option<Arc<p2p::HostState>>> {
     H.get_or_init(Default::default)
 }
 
-/// Start listening, if not already. Done when pairing starts, and at start-up once a phone is paired, so the
-/// network port is only opened by people who use sync.
+/// Start listening, if not already. Done when pairing starts, and at start-up once a device is paired, so the
+/// network port is only opened by people who use sync. Phones listen too (while the app runs), so two phones
+/// can pair and sync with each other.
 fn ensure_host(app: &AppHandle) -> Result<Arc<p2p::HostState>, String> {
     let mut h = host().lock().unwrap();
     if let Some(st) = h.as_ref() {
@@ -103,15 +128,14 @@ fn ensure_host(app: &AppHandle) -> Result<Arc<p2p::HostState>, String> {
     let dir = sync_dir(app)?;
     let keys = p2p::keys(&dir)?;
     let id = keys.id();
-    let st = p2p::host_state(dir, media_dir(app)?, pc_name());
+    let st = p2p::host_state(dir, media_dir(app)?, my_name());
     let port = p2p::listen(st.clone(), Arc::new(PageHost(app.clone())), keys, p2p::TCP_PORT)?;
     let _ = p2p::answer_discovery(st.clone(), id, port);
     *h = Some(st.clone());
     Ok(st)
 }
 
-/// At start-up (PC only): listen if a phone is already paired.
-#[cfg(desktop)]
+/// At start-up: listen if a device is already paired.
 pub fn start(app: &AppHandle) {
     let Ok(dir) = sync_dir(app) else { return };
     if !p2p::peers(&dir).is_empty() {
@@ -146,7 +170,7 @@ pub struct Me {
 
 #[tauri::command(async)]
 pub fn sync_me(app: AppHandle) -> Result<Me, String> {
-    Ok(Me { id: p2p::keys(&sync_dir(&app)?)?.id(), name: pc_name(), version: p2p::APP_VERSION, format: p2p::SYNC_FORMAT })
+    Ok(Me { id: p2p::keys(&sync_dir(&app)?)?.id(), name: my_name(), version: p2p::APP_VERSION, format: p2p::SYNC_FORMAT })
 }
 
 #[tauri::command(async)]
@@ -166,12 +190,18 @@ pub fn sync_forget(app: AppHandle, id: String) -> Result<(), String> {
 pub struct LinkInfo {
     name: String,
     host: String,
+    /// "phone" when another phone showed the code, "" for a PC.
+    kind: String,
 }
 
 /// What a scanned link says, to show "Pair with <PC>?" before connecting. None if it isn't a pairing link.
 #[tauri::command]
 pub fn sync_read_link(link: String) -> Option<LinkInfo> {
-    p2p::parse_link(&link).map(|t| LinkInfo { name: if t.name.is_empty() { "PC".into() } else { t.name }, host: t.host })
+    p2p::parse_link(&link).map(|t| LinkInfo {
+        name: if !t.name.is_empty() { t.name } else if t.kind == "phone" { "Phone".into() } else { "PC".into() },
+        host: t.host,
+        kind: t.kind,
+    })
 }
 
 fn clean_name(name: &str) -> String {

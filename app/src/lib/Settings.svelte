@@ -128,7 +128,7 @@
     {#each sync.peers as p (p.id)}
       <div class="peer">
         <svg viewBox="0 0 24 24" aria-hidden="true">
-          {#if pc}<rect x="7" y="2" width="10" height="20" rx="2" /><path d="M11 18h2" />{:else}<rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" />{/if}
+          {#if p.kind === 'phone' || (pc && p.kind !== 'pc')}<rect x="7" y="2" width="10" height="20" rx="2" /><path d="M11 18h2" />{:else}<rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" />{/if}
         </svg>
         {#if pc}
           <span class="name">{p.name}</span>
@@ -144,28 +144,30 @@
 
     {#if !can}
       <p class="note">Sync works in the app on your phone and PC.</p>
+    {:else if offer}
+      <!-- The code to scan. A phone shows one too (to pair with another phone), without the explaining. -->
+      <div class="pair">
+        {#if safeSvg(offer.svg)}<div class="qr" role="img" aria-label="Pairing QR code">{@html offer.svg}</div>{/if}
+        {#if pc}<p class="note">Point your phone's camera at the code and tap <b>Open in Fuwa Note</b>, or type these digits in the app on your phone:</p>{/if}
+        <p class="digits" aria-label="Code {offer.code.split('').join(' ')}">{#each offer.code.split('') as d}<span>{d}</span>{/each}</p>
+        {#if left > 0 && !pc}
+          <p class="note">{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</p>
+        {:else if left > 0}
+          <p class="note">Works once, for {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}. Waiting for your phone…</p>
+        {:else}
+          <p class="note">This code ran out. <button class="lnk" type="button" onclick={startPairing}>Make a new one</button></p>
+        {/if}
+        <button class="btn quiet" type="button" onclick={stopPairing}>Cancel</button>
+      </div>
     {:else if pc}
-      {#if offer}
-        <div class="pair">
-          {#if safeSvg(offer.svg)}<div class="qr" role="img" aria-label="Pairing QR code">{@html offer.svg}</div>{/if}
-          <p class="note">Point your phone's camera at the code and tap <b>Open in Fuwa Note</b>, or type these digits in the app on your phone:</p>
-          <p class="digits" aria-label="Code {offer.code.split('').join(' ')}">{#each offer.code.split('') as d}<span>{d}</span>{/each}</p>
-          {#if left > 0}
-            <p class="note">Works once, for {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}. Waiting for your phone…</p>
-          {:else}
-            <p class="note">This code ran out. <button class="lnk" type="button" onclick={startPairing}>Make a new one</button></p>
-          {/if}
-          <button class="btn quiet" type="button" onclick={stopPairing}>Cancel</button>
-        </div>
-      {:else}
-        <button type="button" class="pairBtn" onclick={startPairing}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><path d="M14 14h3v3M21 14v7h-7" /></svg>
-          Pair a phone
-        </button>
-      {/if}
+      <button type="button" class="pairBtn" onclick={startPairing}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><path d="M14 14h3v3M21 14v7h-7" /></svg>
+        Pair a phone
+      </button>
     {:else if pairOpen}
       <div class="pair">
-        <p class="note">On your PC, open Fuwa Note, hold the flower, tap ⚙ and <b>Pair a phone</b>. Scan its code with your camera, or type the 6 digits here:</p>
+        <button class="btn go" type="button" onclick={startPairing}>Show a code</button>
+        <hr class="split" />
         <form
           class="codeRow"
           onsubmit={(e) => {
@@ -215,6 +217,12 @@
 {/if}
 
 <style>
+  .split {
+    border: 0;
+    border-top: 1px solid var(--rule, #d9d9e2);
+    margin: 6px 0;
+    width: 100%;
+  }
   .settings {
     display: flex;
     flex-direction: column;

@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **Select all selects the whole page.** Ctrl+A, or "Select all" in the phone's text menu, now selects every line
+  of the day, not just the one being typed in. Copy and Share give all the words, one line each; typing, pasting,
+  Cut or Delete replace the whole page. Holding a word still selects inside its own line, as before. Tapping
+  anywhere goes back to normal with the caret where you tapped.
+- **Phone-to-phone sync.** On a phone, Settings → Pair a device now has **Show a code**: a QR code and 6 digits for
+  another phone to scan or type. Phones answer sync while the app is open, so every device syncs with whichever
+  others are on the Wi-Fi, and notes travel across all of them like a mesh. Paired devices show a phone or a
+  computer for what they are.
+- Less explaining text when pairing.
+
 ## 0.1.0 (25 November 2026)
 
 The first Fuwa Note.

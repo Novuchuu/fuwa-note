@@ -88,16 +88,14 @@ pub fn run() {
         }
     }));
     builder
-        // On the PC, listen for a paired phone (only once one is paired; see sync.rs).
+        // Listen for paired devices (only once one is paired; see sync.rs). Phones too, for phone-to-phone sync.
         .setup(|app| {
-            #[cfg(desktop)]
             sync::start(app.handle());
-            #[cfg(mobile)]
-            let _ = app;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             sync::sync_reply,
+            sync::sync_set_name,
             sync::sync_offer,
             sync::sync_offer_cancel,
             sync::sync_me,

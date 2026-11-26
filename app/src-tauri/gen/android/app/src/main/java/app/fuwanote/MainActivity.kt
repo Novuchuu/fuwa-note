@@ -1,12 +1,89 @@
 package app.fuwanote
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
+import android.net.wifi.WifiManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.ActionMode
+import android.view.Menu
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
 
 class MainActivity : TauriActivity() {
+  // Sync: many phones drop broadcasts on the Wi-Fi unless an app asks for them. While the app is open it does,
+  // so other devices can find this phone (phone-to-phone sync); let go as soon as it's in the background.
+  private var wifiLock: WifiManager.MulticastLock? = null
+
+  // "Select all" in the text menu selects the whole page, not just the line being typed in (Lines.svelte
+  // selectWhole). The web view rebuilds its menu now and then, so the item is looked for again while it shows.
+  private var web: WebView? = null
+  private var textMenu: ActionMode? = null
+  private val rehook = Handler(Looper.getMainLooper())
+
+  override fun onActionModeStarted(mode: ActionMode) {
+    super.onActionModeStarted(mode)
+    if (mode.type != ActionMode.TYPE_FLOATING) return
+    textMenu = mode
+    hookSelectAll(mode)
+  }
+
+  override fun onActionModeFinished(mode: ActionMode) {
+    super.onActionModeFinished(mode)
+    if (textMenu === mode) {
+      textMenu = null
+      rehook.removeCallbacksAndMessages(null)
+    }
+  }
+
+  private fun hookSelectAll(mode: ActionMode) {
+    if (textMenu !== mode) return
+    val item = selectAllItem(mode.menu)
+    item?.setOnMenuItemClickListener {
+      val view = web ?: return@setOnMenuItemClickListener false
+      // The page swaps in the whole page, selected. The menu stays open (closing it would clear the selection),
+      // and follows the new selection: Cut, Copy, Paste and Share then work on the whole page.
+      view.evaluateJavascript("window.fuwaSelectAll ? window.fuwaSelectAll() : false") { picked ->
+        // Not in a line (the past-days panel, say): select all the usual way.
+        if (picked != "true" && textMenu === mode) {
+          rehook.removeCallbacksAndMessages(null)
+          item.setOnMenuItemClickListener(null)
+          mode.menu.performIdentifierAction(item.itemId, 0)
+        }
+      }
+      true
+    }
+    rehook.postDelayed({ hookSelectAll(mode) }, 150)
+  }
+
+  private fun selectAllItem(menu: Menu): android.view.MenuItem? {
+    menu.findItem(android.R.id.selectAll)?.let { return it }
+    val label = getString(android.R.string.selectAll)
+    for (i in 0 until menu.size()) {
+      val item = menu.getItem(i)
+      if (item.title?.toString().equals(label, ignoreCase = true)) return item
+    }
+    return null
+  }
+
+  override fun onResume() {
+    super.onResume()
+    try {
+      val lock = wifiLock ?: (applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager)
+        .createMulticastLock("fuwa-sync").also { it.setReferenceCounted(false); wifiLock = it }
+      lock.acquire()
+    } catch (_: Exception) {
+      // No Wi-Fi here: sync just won't find anything.
+    }
+  }
+
+  override fun onPause() {
+    super.onPause()
+    try { wifiLock?.release() } catch (_: Exception) {}
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     // Fuwa Note: keep the opening screen up until the page has drawn (Launch.kt).
@@ -28,6 +105,7 @@ class MainActivity : TauriActivity() {
   @SuppressLint("JavascriptInterface")
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
+    web = webView
     webView.addJavascriptInterface(PairLinks.Bridge(), "FuwaPair")
     webView.addJavascriptInterface(Launch.Bridge(this), "FuwaLaunch")
   }

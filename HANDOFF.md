@@ -35,6 +35,23 @@ The designs are on the "One-page notes app – 6 designs" canvas (rows P1, M4/M5
   and 20 s after a change; the PC answers. Anything typed during a sync is kept (the result is combined again with the
   notes as they are when it lands). Light/dark is never synced.
 
+## Changed on 26 November 2026
+
+- **Select all → whole page** (`Lines.svelte` selectWhole): lines are separate textareas, so on Select all the page
+  is shown as one contenteditable block (a DOM copy of the lines, filled in by hand so the keyboard can't trip up
+  Svelte), fully selected. copy/cut/paste/beforeinput are handled there; `selectionchange` collapsing goes back to the
+  lines with the caret at the tapped spot. Ctrl+A in a line triggers it. On Android, `MainActivity.kt` finds the web
+  view's "Select all" menu item (re-hooked every 150 ms while the menu shows, since Chromium rebuilds it) and calls
+  `window.fuwaSelectAll()` instead; outside a line it falls back to the normal Select all. **Not tried on a phone
+  yet**: check that the Cut/Copy/Paste menu stays up after Select all.
+- **UI tests**: `src/uitests/*.uitest.ts` mount components in jsdom with Svelte's browser build
+  (`vitest.ui.config.js`); `npm test` runs them after the unit tests.
+- **Sync on phones** (same change as Fuwa Focus 26 Nov): `sync::start` runs on phones too; `p2p.rs` hello/paired
+  messages carry `port` and `kind`; `Peer.kind`; a peer with port 0 is found by broadcast; `sync_set_name`
+  (the phone's model) names a listening phone. Settings.svelte: phones get **Show a code** (same offer view as the
+  PC, minus the explaining); a link from a phone carries `&t=phone`. The page answers as host on phones too, refusing (`begin` → '')
+  while it's mid-sync itself. Rust test `two_phones_pair_and_either_can_start_a_sync`.
+
 ## Try next
 
 1. Install the APK on the phone and go through: type, Enter, Backspace, hold the ✿, a past day, the camera,

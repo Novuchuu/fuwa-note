@@ -69,6 +69,8 @@ export interface SyncPeer {
   last: number;
   version: string;
   format: number;
+  /** 'phone' or 'pc' ('' when it hasn't said: an older version, which on a phone means a PC). */
+  kind?: string;
 }
 export interface PairOffer {
   svg: string;
@@ -122,7 +124,12 @@ export function syncOfferCancel(): void {
   if (canSync()) invoke('sync_offer_cancel').catch(() => {});
 }
 
-/** PC: answer the app's sync questions ("pair", "begin", "merged"). */
+/** Phone: tell the native side what this phone is called, for the devices it pairs and syncs with. */
+export function syncSetName(name: string): void {
+  if (canSync()) invoke('sync_set_name', { name }).catch(() => {});
+}
+
+/** Answer the app's sync questions ("pair", "begin", "merged"). */
 export function syncReply(kind: 'pair' | 'begin' | 'merged', value: string): void {
   invoke('sync_reply', { kind, value }).catch(() => {});
 }

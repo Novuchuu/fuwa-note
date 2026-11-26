@@ -21,6 +21,8 @@ import {
   syncFinish,
   syncCancel,
   syncReply,
+  syncSetName,
+  deviceName,
   onSyncEvent,
   syncMe,
   type SyncPeer
@@ -148,15 +150,30 @@ export function startAutoSync(): () => void {
 /* ---------- the PC ---------- */
 
 /** PC: answer phones. Returns a function that stops. */
+/** The device this one is answering right now ('' when none), as opposed to one it started a sync with. */
+let hosting = '';
+
+/**
+ * Answer the devices that connect to this one. The PC always did; phones do too (while the app is open), so two
+ * phones can sync with each other, and changes travel across every device like a small mesh. Only one sync runs
+ * at a time: a device that connects while this one is busy is told so and tries again later.
+ */
 export async function startSyncHost(): Promise<() => void> {
-  if (!onDesktopApp()) return () => {};
+  if (!canSync()) return () => {};
+  if (!onDesktopApp()) syncSetName(deviceName());
   await refreshPeers();
   const stops = await Promise.all([
     onSyncEvent<{ id: string; name: string }>('pair', (p) => {
       sync.ask = { id: String(p.id), name: String(p.name).slice(0, 40) };
     }),
     onSyncEvent<{ id: string }>('begin', async (p) => {
-      sync.busy = String(p.id);
+      /* Already syncing (this phone started one of its own): the other device tries again later. */
+      if (sync.busy) {
+        syncReply('begin', '');
+        return;
+      }
+      hosting = String(p.id);
+      sync.busy = hosting;
       syncReply('begin', (await saveNow()) ? JSON.stringify(syncedPart($state.snapshot(S) as typeof S)) : '');
     }),
     onSyncEvent<{ id: string; data: string }>('merged', async (p) => {
@@ -168,7 +185,10 @@ export async function startSyncHost(): Promise<() => void> {
       }
     }),
     onSyncEvent<{ id: string; ok: boolean; files: number }>('done', async (p) => {
-      sync.busy = '';
+      if (hosting === String(p.id)) {
+        hosting = '';
+        sync.busy = '';
+      }
       if (p.files) retryMissing();
       await refreshPeers();
     })
