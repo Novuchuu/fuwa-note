@@ -52,6 +52,13 @@ The designs are on the "One-page notes app – 6 designs" canvas (rows P1, M4/M5
   PC, minus the explaining); a link from a phone carries `&t=phone`. The page answers as host on phones too, refusing (`begin` → '')
   while it's mid-sync itself. Rust test `two_phones_pair_and_either_can_start_a_sync`.
 
+## Releases
+
+Double-click **`make-release.bat`** (same as Fuwa Focus's): it gets `main` from GitHub, builds the APK with
+`build-apk.bat`, writes the notes from this version's CHANGELOG section (`tools/release-notes.ps1`) and, after asking,
+publishes `v<version>` with `fuwa-note-<version>.apk` and `SHA256SUMS.txt`. Bump the version first (app/package.json,
+package-lock.json, src-tauri/tauri.conf.json, Cargo.toml) and add a `## <version> (date)` section to CHANGELOG.md.
+
 ## Try next
 
 1. Install the APK on the phone and go through: type, Enter, Backspace, hold the ✿, a past day, the camera,

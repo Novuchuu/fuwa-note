@@ -4,3 +4,4 @@ signing/
 *.keystore
 *.jks
 Fuwa Note Setup.exe
+release/
