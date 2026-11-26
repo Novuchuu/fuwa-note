@@ -6,8 +6,8 @@
   import { onMount, onDestroy } from 'svelte';
   import { S, setLook, saveNow } from './store.svelte';
   import type { Look } from './types';
-  import { canSync, onDesktopApp, syncForget, syncOffer, syncOfferCancel, syncPair, updateInfo, updateStart, type PairOffer, type UpdateInfo } from './native';
-  import { sync, refreshPeers, syncWith } from './syncRun.svelte';
+  import { canSync, onDesktopApp, syncForget, syncOffer, syncOfferCancel, syncPair, openCamera, updateInfo, updateStart, type PairOffer, type UpdateInfo } from './native';
+  import { sync, refreshPeers, syncWith, newerVersion } from './syncRun.svelte';
 
   let { onback }: { onback: () => void } = $props();
 
@@ -28,6 +28,7 @@
     const v = sync.versions[p.id];
     if (v === 'me') return 'update Fuwa Note here to sync';
     if (v === 'them') return 'needs a newer Fuwa Note';
+    if (p.version && sync.me.version && newerVersion(p.version, sync.me.version)) return 'has ' + p.version;
     if (!p.last) return 'not synced yet';
     const min = Math.floor((nowMs - p.last) / 60_000);
     if (min < 1) return 'synced just now';
@@ -80,6 +81,12 @@
   onDestroy(() => offer && syncOfferCancel());
   /* The picture comes from the app itself (qrcode crate): only squares. Checked again before it's shown. */
   const safeSvg = (svg: string) => /^(<\?xml[^>]*>\s*)?<svg[\s>]/.test(svg) && !/<script|\son\w+=|href/i.test(svg);
+
+  /* Phone: "Scan a code" opens the camera app; the code's link brings the app back with "Pair with …?". */
+  function scan() {
+    msg = '';
+    if (!openCamera()) msg = "Couldn't open the camera. Scan the code with your camera app.";
+  }
 
   /* Phone: the 6 digits typed in. */
   let pairOpen = $state(false);
@@ -186,7 +193,10 @@
       </button>
     {:else if pairOpen}
       <div class="pair">
-        <button class="btn go" type="button" onclick={startPairing}>Show a code</button>
+        <div class="updRow">
+          <button class="btn go" type="button" onclick={startPairing}>Show a code</button>
+          <button class="btn" type="button" onclick={scan}>Scan a code</button>
+        </div>
         <hr class="split" />
         <form
           class="codeRow"

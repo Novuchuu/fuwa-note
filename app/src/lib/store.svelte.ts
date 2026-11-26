@@ -10,7 +10,7 @@ import type { AppState, Line, Look, Media } from './types';
 import { isDay } from './days';
 import { inApp, loadStateFile, saveStateFile } from './native';
 
-export const defaults = (): AppState => ({ v: 1, lines: [], look: 'auto', news: '' });
+export const defaults = (): AppState => ({ v: 1, lines: [], look: 'auto', news: '', updLater: '', oldOk: '' });
 
 export const S: AppState = $state(defaults());
 
@@ -87,7 +87,9 @@ export function sanitize(raw: unknown): AppState {
   const r = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
   const look: Look = r.look === 'light' || r.look === 'dark' ? r.look : 'auto';
   const news = typeof r.news === 'string' && /^[0-9.]{1,16}$/.test(r.news) ? r.news : '';
-  return { v: 1, lines: cleanLines(r.lines), look, news };
+  const updLater = typeof r.updLater === 'string' && /^[0-9A-Za-z.-]{1,24}$/.test(r.updLater) ? r.updLater : '';
+  const oldOk = typeof r.oldOk === 'string' ? r.oldOk.slice(0, 80) : '';
+  return { v: 1, lines: cleanLines(r.lines), look, news, updLater, oldOk };
 }
 
 /* ---------- loading and saving ---------- */

@@ -71,6 +71,11 @@ export interface SyncPeer {
   format: number;
   /** 'phone' or 'pc' ('' when it hasn't said: an older version, which on a phone means a PC). */
   kind?: string;
+  /** A PC that has the phone app for its own version and can send it ("Update"). */
+  apk?: boolean;
+  /** The newest version it had heard of on another device, and which device has it ('' when none). */
+  best_v?: string;
+  best_by?: string;
 }
 export interface PairOffer {
   svg: string;
@@ -153,6 +158,35 @@ export async function updateStart(): Promise<boolean> {
   }
 }
 
+/** Phone: "Update" from a paired PC. Copies the phone app over Wi-Fi, telling `progress` how far along it is, and
+ *  returns where it was saved (then installUpdate). The same as Fuwa Focus. */
+export async function syncGetUpdate(id: string, progress: (got: number, total: number) => void): Promise<string> {
+  const { listen } = await import('@tauri-apps/api/event');
+  const stop = await listen<{ got: number; total: number }>('fuwanote-sync-update', (e) => progress(Number(e.payload.got) || 0, Number(e.payload.total) || 0));
+  try {
+    return await invoke<string>('sync_get_update', { id });
+  } catch (e) {
+    throw msg(e, "Couldn't get the update.");
+  } finally {
+    stop();
+  }
+}
+
+/**
+ * Android: hand the copied update to Android's installer (UpdateInstaller.kt). 'ok': Android is asking. 'allow':
+ * Android first needs "Install unknown apps" allowed for Fuwa Note (its settings page was opened).
+ */
+export function installUpdate(path: string): 'ok' | 'allow' | 'failed' {
+  const b = (globalThis as unknown as { FuwaUpdate?: { install(p: string): string } }).FuwaUpdate;
+  if (!b || typeof b.install !== 'function') return 'failed';
+  try {
+    const r = b.install(path);
+    return r === 'ok' || r === 'allow' ? r : 'failed';
+  } catch {
+    return 'failed';
+  }
+}
+
 /** Phone: tell the native side what this phone is called, for the devices it pairs and syncs with. */
 export function syncSetName(name: string): void {
   if (canSync()) invoke('sync_set_name', { name }).catch(() => {});
@@ -227,6 +261,18 @@ export function takePairLink(): string | null {
     return /^fuwanote:\/\/pair\?[A-Za-z0-9=&%._~-]{1,400}$/.test(link) ? link : null;
   } catch {
     return null;
+  }
+}
+
+/** Phone: "Scan a code" opens the phone's camera app (PairLinks.kt). Pointed at another device's pairing code,
+ *  it opens the link, which brings the app back with "Pair with …?". False when there's no camera app to open. */
+export function openCamera(): boolean {
+  const b = (globalThis as unknown as { FuwaPair?: { openCamera?(): boolean } }).FuwaPair;
+  if (!b || typeof b.openCamera !== 'function') return false;
+  try {
+    return b.openCamera() === true;
+  } catch {
+    return false;
   }
 }
 

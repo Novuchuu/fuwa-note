@@ -1,6 +1,8 @@
 package app.fuwanote
 
+import android.app.Activity
 import android.content.Intent
+import android.provider.MediaStore
 import android.webkit.JavascriptInterface
 
 /*
@@ -24,7 +26,18 @@ object PairLinks {
   }
 
   /** What the page reads. Empty when there is nothing to do. */
-  class Bridge {
+  class Bridge(private val activity: Activity) {
+    /** "Scan a code": open the phone's own camera app. Pointed at the code, it opens the link, which comes back here. */
+    @JavascriptInterface
+    fun openCamera(): Boolean {
+      return try {
+        activity.startActivity(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+      } catch (e: Exception) {
+        false
+      }
+    }
+
     @JavascriptInterface
     fun take(): String {
       val p = pending ?: return ""

@@ -22,6 +22,8 @@ import {
   syncCancel,
   syncReply,
   syncSetName,
+  syncGetUpdate,
+  installUpdate,
   deviceName,
   onSyncEvent,
   syncMe,
@@ -39,8 +41,71 @@ export const sync = $state({
   /** This device's app version and data format. */
   me: { version: '', format: 1 },
   /** Devices that need an update before they can sync with this one: id → who should update. */
-  versions: {} as Record<string, 'me' | 'them'>
+  versions: {} as Record<string, 'me' | 'them'>,
+  /** Phone: "Update" from a PC under way or just done. */
+  update: null as null | { id: string; got: number; total: number; step: 'copying' | 'allow' | 'error'; msg: string }
 });
+
+/* ---------- versions across devices (the same as Fuwa Focus) ---------- */
+
+/** "0.10.2" > "0.9.0". Compares the dotted numbers; anything else counts as 0. */
+export function newerVersion(a: string, b: string): boolean {
+  const pa = a.split(/[.-]/).map((x) => parseInt(x, 10) || 0);
+  const pb = b.split(/[.-]/).map((x) => parseInt(x, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) > (pb[i] ?? 0);
+  }
+  return false;
+}
+
+/**
+ * The newest Fuwa Note on any paired device (or one a paired device heard of: every sync passes that along, so
+ * the news reaches all your devices), when it's newer than this one: which version, which device has it, and the
+ * paired PC that can send it to this phone. `must`: this device can't sync with it until it updates.
+ */
+export function newestElsewhere(peers = sync.peers, me = sync.me): { version: string; by: string; from: SyncPeer | null; must: boolean } | null {
+  if (!me.version) return null;
+  let best: { version: string; by: string; from: SyncPeer | null; must: boolean } | null = null;
+  for (const p of peers) {
+    const seen: [string, string][] = [[p.version, p.name]];
+    if (p.best_v) seen.push([p.best_v, p.best_by || p.name]);
+    for (const [v, by] of seen) {
+      if (!v || !newerVersion(v, me.version)) continue;
+      if (!best || newerVersion(v, best.version)) best = { version: v, by, from: null, must: false };
+    }
+  }
+  if (!best) return null;
+  const b = best;
+  b.from = peers.find((p) => p.apk && p.version === b.version) ?? null;
+  b.must = peers.some((p) => !!p.format && p.format > me.format);
+  return b;
+}
+
+/** A paired device with an older Fuwa Note than this one (the oldest), or null. */
+export function olderElsewhere(peers = sync.peers, me = sync.me): SyncPeer | null {
+  if (!me.version) return null;
+  return peers.filter((p) => p.version && newerVersion(me.version, p.version)).sort((a, b) => (newerVersion(a.version, b.version) ? 1 : -1))[0] ?? null;
+}
+
+/**
+ * Phone: "Update" from a paired PC. Copies the phone app over Wi-Fi (sync.update shows how far), then hands it to
+ * Android, which asks the person and only accepts it if it is signed like this app.
+ */
+export async function updateFromPc(id: string): Promise<void> {
+  if (sync.update?.step === 'copying') return;
+  sync.update = { id, got: 0, total: 0, step: 'copying', msg: '' };
+  try {
+    const path = await syncGetUpdate(id, (got, total) => {
+      if (sync.update) Object.assign(sync.update, { got, total });
+    });
+    const r = installUpdate(path);
+    if (r === 'ok') sync.update = null;
+    else if (r === 'allow') sync.update = { id, got: 0, total: 0, step: 'allow', msg: 'Allow Fuwa Note to install updates, then come back and tap Update again.' };
+    else throw new Error("Android didn't open the update.");
+  } catch (e) {
+    sync.update = { id, got: 0, total: 0, step: 'error', msg: (e as Error).message };
+  }
+}
 
 let meLoaded = false;
 export async function refreshPeers(): Promise<void> {

@@ -40,6 +40,8 @@ if not exist "%KS%" (
 )
 call "%BT%\apksigner.bat" sign --ks "%KS%" --ks-key-alias fuwanote --ks-pass "file:%PW%" --out "%OUT%\fuwa-note-latest.apk" "%APK%" >> "%LOG%" 2>&1
 if errorlevel 1 goto fail
+rem Note which version the APK is, so the PC app of that same version can hand it to a paired phone ("Update").
+for /f "delims=" %%v in ('node -p "require('./package.json').version"') do echo %%v> "%OUT%\fuwa-note-latest.version"
 echo DONE> "%OUT%\build-status.txt"
 echo Done: apk\fuwa-note-latest.apk
 exit /b 0

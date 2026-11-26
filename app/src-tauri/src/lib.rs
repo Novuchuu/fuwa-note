@@ -126,6 +126,7 @@ pub fn run() {
             sync::sync_send,
             sync::sync_finish,
             sync::sync_cancel,
+            sync::sync_get_update,
             mine_list,
             mine_get,
             mine_put,

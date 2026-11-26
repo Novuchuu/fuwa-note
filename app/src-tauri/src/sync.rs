@@ -106,7 +106,7 @@ impl p2p::Host for PageHost {
         let _ = self.0.emit("fuwanote-sync-done", json!({"id": id, "ok": ok, "files": files}));
     }
     fn phone_app(&self) -> Option<PathBuf> {
-        None
+        crate::update::phone_app()
     }
 }
 
@@ -259,6 +259,27 @@ pub fn sync_send(merged: String) -> Result<(), String> {
 pub fn sync_finish(app: AppHandle, merged: String, wanted: Vec<String>) -> Result<usize, String> {
     let s = session().lock().unwrap().take().ok_or("The sync was interrupted. Try again.")?;
     p2p::finish(&sync_dir(&app)?, &media_dir(&app)?, s, &merged, &wanted)
+}
+
+/// Phone: "Update" from a paired PC that has a newer Fuwa Note (the same as Fuwa Focus). Copies the phone app the
+/// PC offers into this app's cache, sending "fuwanote-sync-update" {got, total} as it arrives, and returns where it
+/// is (the page then asks Android to install it).
+#[tauri::command(async)]
+pub fn sync_get_update(app: AppHandle, id: String) -> Result<String, String> {
+    let dir = sync_dir(&app)?;
+    let out = app.path().app_cache_dir().map_err(|e| e.to_string())?.join("updates").join("fuwa-note.apk");
+    let _ = std::fs::remove_file(&out);
+    let a = app.clone();
+    let last = std::sync::atomic::AtomicU64::new(0);
+    p2p::get_update(&dir, &p2p::keys(&dir)?, &id, &out, |got, total| {
+        use std::sync::atomic::Ordering::Relaxed;
+        // About every 1%: enough for a smooth bar without flooding the page.
+        if got == total || got >= last.load(Relaxed) + total / 100 {
+            last.store(got, Relaxed);
+            let _ = a.emit("fuwanote-sync-update", json!({"got": got, "total": total}));
+        }
+    })?;
+    Ok(out.to_string_lossy().into_owned())
 }
 
 #[tauri::command]

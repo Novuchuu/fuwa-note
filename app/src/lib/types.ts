@@ -46,4 +46,8 @@ export interface AppState {
   look: Look;
   /** The newest "What's new" seen on this device ('' before any). Never synced. */
   news: string;
+  /** A newer version elsewhere answered "Later" (shown again for an even newer one), and an older one
+   *  elsewhere answered "OK" ("name|version"). This device's own; never synced. */
+  updLater: string;
+  oldOk: string;
 }

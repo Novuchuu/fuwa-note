@@ -11,8 +11,8 @@
   import { clock, startClock } from '$lib/clock.svelte';
   import { applyLook } from '$lib/look.svelte';
   import { clearUnused } from '$lib/media.svelte';
-  import { appDrawn, syncReadLink, syncPair, takePairLink } from '$lib/native';
-  import { sync, startAutoSync, startSyncHost, answerPair, refreshPeers, syncWith } from '$lib/syncRun.svelte';
+  import { appDrawn, syncReadLink, syncPair, takePairLink, onPhone, updateInfo, updateStart } from '$lib/native';
+  import { sync, startAutoSync, startSyncHost, answerPair, refreshPeers, syncWith, newestElsewhere, olderElsewhere, updateFromPc } from '$lib/syncRun.svelte';
   import Flower from '$lib/Flower.svelte';
   import Lines from '$lib/Lines.svelte';
   import MediaBar from '$lib/MediaBar.svelte';
@@ -28,6 +28,39 @@
 
   let menu = $state(false);
   let newsClosed = $state(false);
+
+  /*
+   * Versions across paired devices, the same as Fuwa Focus (each sync passes along the newest version heard of
+   * anywhere). A newer one: "Update" / "Later" (Later waits for an even newer one, or, when they can't sync until
+   * this device updates, for the next time the app opens). An older one elsewhere: "OK".
+   */
+  const offer = $derived(newestElsewhere());
+  const older = $derived(olderElsewhere());
+  let later = $state(false);
+  const showNewer = $derived(!!offer && !later && (offer.must || S.updLater !== offer.version));
+  const showOlder = $derived(!!older && S.oldOk !== older.name + '|' + older.version);
+  function laterNewer() {
+    if (!offer) return;
+    if (offer.must) later = true;
+    else {
+      S.updLater = offer.version;
+      save();
+    }
+  }
+  function okOlder() {
+    if (!older) return;
+    S.oldOk = older.name + '|' + older.version;
+    save();
+  }
+  /* The PC with the project folder updates itself from it (Settings → Updates does the same). */
+  let canUpdate = $state(false);
+  $effect(() => {
+    if (offer && !onPhone()) updateInfo().then((u) => (canUpdate = !!u));
+  });
+  async function updateNow() {
+    await saveNow();
+    if (!(await updateStart())) canUpdate = false;
+  }
   /* A fresh install has nothing new to hear about: mark this version's notes as seen (before anything is drawn). */
   $effect.pre(() => {
     if (storage.ready && !S.news && !S.lines.length) {
@@ -107,6 +140,28 @@
       {/if}
     </header>
 
+    {#if offer && showNewer}
+      {@const upd = offer.from && sync.update?.id === offer.from.id ? sync.update : null}
+      <div class="newer" role="status">
+        <b>{offer.by} has a newer version {offer.version}</b>
+        {#if upd?.step === 'copying'}<small>Getting it{upd.total ? ` · ${Math.round((upd.got / upd.total) * 100)}%` : '…'}</small>
+        {:else if upd?.msg}<small>{upd.msg}</small>{/if}
+        <div class="row">
+          {#if onPhone() && offer.from}
+            <button type="button" class="btn go" disabled={!!sync.busy || upd?.step === 'copying'} onclick={() => offer.from && updateFromPc(offer.from.id)}>Update</button>
+          {:else if !onPhone() && canUpdate}
+            <button type="button" class="btn go" onclick={updateNow}>Update</button>
+          {/if}
+          <button type="button" class="btn" onclick={laterNewer}>Later</button>
+        </div>
+      </div>
+    {:else if older && showOlder}
+      <div class="newer" role="status">
+        <b>{older.name} has an older version {older.version}</b>
+        <div class="row"><button type="button" class="btn" onclick={okOlder}>OK</button></div>
+      </div>
+    {/if}
+
     <Lines bind:this={lines} {day} onopen={open} />
 
     <button type="button" class="below" aria-label="Write at the end" tabindex="-1" onclick={() => lines?.typeAtEnd()}></button>
@@ -169,6 +224,22 @@
 {/if}
 
 <style>
+  .newer {
+    display: grid;
+    gap: 6px;
+    margin: -14px 0 22px;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: var(--card);
+    font-size: 14px;
+  }
+  .newer small {
+    color: var(--ink-soft);
+  }
+  .newer .row {
+    display: flex;
+    gap: 8px;
+  }
   .page {
     min-height: 100dvh;
     display: flex;

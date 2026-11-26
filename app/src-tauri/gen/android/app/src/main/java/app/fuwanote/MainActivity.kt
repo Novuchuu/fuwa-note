@@ -106,7 +106,9 @@ class MainActivity : TauriActivity() {
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
     web = webView
-    webView.addJavascriptInterface(PairLinks.Bridge(), "FuwaPair")
+    webView.addJavascriptInterface(PairLinks.Bridge(this), "FuwaPair")
     webView.addJavascriptInterface(Launch.Bridge(this), "FuwaLaunch")
+    // "Update" from a paired PC (UpdateInstaller.kt): hands a copied update to Android's installer.
+    webView.addJavascriptInterface(UpdateInstaller.Bridge(this), "FuwaUpdate")
   }
 }
