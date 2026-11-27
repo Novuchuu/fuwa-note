@@ -363,3 +363,57 @@ export async function showSaved(): Promise<void> {
     /* nothing to show */
   }
 }
+
+/* ---------- home-screen widgets (Android: NoteWidgets.kt) ---------- */
+
+type WidgetBridge = { take(): string; photo(): string; keyboard(): void; refresh(): void };
+const widgetBridge = (): WidgetBridge | null => (globalThis as unknown as { FuwaWidget?: WidgetBridge }).FuwaWidget ?? null;
+
+/** Hand the widgets a fresh summary (src/lib/widgets.ts), then have them redrawn. Phones only. */
+export function pushWidget(data: unknown): void {
+  if (!inApp() || !onPhone()) return;
+  try {
+    invoke('save_widget', { data: JSON.stringify(data) })
+      .then(() => widgetBridge()?.refresh())
+      .catch(() => {});
+  } catch {
+    /* no widgets in this shell */
+  }
+}
+
+/**
+ * What a tapped widget asked for (WidgetLinks.kt), picked up once: open 'today' or the 'pins' page, 'write' on a
+ * new line, or 'photo': the widget's camera button took a photo, waiting in widgetPhoto().
+ */
+export type WidgetAsk = 'today' | 'pins' | 'write' | 'photo';
+export function takeWidgetAsk(): WidgetAsk | null {
+  try {
+    const a = widgetBridge()?.take();
+    return a === 'today' || a === 'pins' || a === 'write' || a === 'photo' ? a : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The photo the widget's camera button took (a JPEG, already turned upright and shrunk), once. */
+export function widgetPhoto(): File | null {
+  try {
+    const b64 = widgetBridge()?.photo() ?? '';
+    if (!b64 || !/^[A-Za-z0-9+/=]+$/.test(b64)) return null;
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new File([bytes], 'photo.jpg', { type: 'image/jpeg' });
+  } catch {
+    return null;
+  }
+}
+
+/** Android won't raise the keyboard for a line focused without a tap (after "Write" on a widget): ask it to. */
+export function showKeyboard(): void {
+  try {
+    widgetBridge()?.keyboard();
+  } catch {
+    /* the line is focused anyway; a tap brings the keyboard */
+  }
+}

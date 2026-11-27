@@ -64,6 +64,27 @@ The designs are on the "One-page notes app – 6 designs" canvas (rows P1, M4/M5
 - **Select all on the PC**: Ctrl+A with no line focused, and the right-click menu's Select all (detected as a line
   becoming fully selected right after the context menu opened; PC only).
 
+## Home-screen widgets (27 November 2026, not released yet)
+
+Three Android widgets, built like Fuwa Plan's: the page writes a small summary and the widgets draw it as a picture.
+Mockups: project file `note-widgets/options.png` (the person picked all three).
+
+- **Summary** (`src/lib/widgets.ts` → `save_widget` in lib.rs → `widget.json` in the app's data folder): today's
+  lines and the pinned lines (text, pin, the first photo's stored name in `mine/`, big, day), plus light/dark. Written
+  1.5 s after changes stop, when the app goes to the background, when it opens and at midnight. A sync saves with
+  `saveNow` (no change hook), so after a sync the widgets update when the app goes to the background.
+- **Drawing** (`NoteWidgets.kt`): `TodayWidget`, `PinsWidget`, `WriteWidget`, each a `picture()` drawn on a Canvas
+  with the app's fonts (Latin-only TTFs in `assets/fonts`, made from the @fontsource files, SIL OFL). Photos are read
+  straight from `mine/` and shrunk. If the summary is from an earlier day, Today's page shows the new date, empty.
+  Quick write is one picture cut in two ImageViews (`w_write.xml`) so Write and the camera are separate taps.
+- **Taps** (`WidgetLinks.kt`): each opens MainActivity with `app.fuwanote.WIDGET.<today|pins|write|camera>`; the
+  page takes it once (`takeWidgetAsk`, `fromWidget` in +page.svelte). A web page can't open the camera without a
+  tap inside it, so the camera button runs the phone's camera app from Kotlin (`TakePicture` into the cache, no
+  camera permission), and the page gets the photo once as an upright JPEG ≤ 2560 px (`widgetPhoto`) and puts it on
+  a new line, big. "Write" focuses the last line and asks Android for the keyboard (`showKeyboard`).
+- The drawing was checked by rendering it off-phone with Robolectric's real Android graphics; not tried on a
+  phone yet. Add a "What's new" entry for the widgets at release time.
+
 ## Building, updating on this PC, releases (all the same as Fuwa Focus)
 
 - **`Install Fuwa Note.bat`** / **`Update desktop app.bat`** / ⚙ → Updates (PC only, when the project folder is

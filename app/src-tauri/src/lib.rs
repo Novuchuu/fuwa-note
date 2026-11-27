@@ -51,6 +51,21 @@ fn update_start(app: tauri::AppHandle) -> bool {
     started
 }
 
+/// The home-screen widgets (Android, NoteWidgets.kt) can't read the notes file, so the page hands them a small
+/// summary here (src/lib/widgets.ts), inside the app's private data folder. Nothing else reads it.
+#[tauri::command(async)]
+fn save_widget(app: tauri::AppHandle, data: String) -> Result<(), String> {
+    if data.len() > 48 * 1024 {
+        return Err("widget data too large".into());
+    }
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    // Written next to the old one and then swapped in, so a widget never reads half a file.
+    let tmp = dir.join("widget.json.tmp");
+    std::fs::write(&tmp, data).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, dir.join("widget.json")).map_err(|e| e.to_string())
+}
+
 /// Where photos and videos are kept: `mine/` in the app's private data folder. See mine.rs.
 fn mine_dir(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
     Ok(app.path().app_data_dir().map_err(|e| e.to_string())?.join(mine::FOLDER))
@@ -152,7 +167,8 @@ pub fn run() {
             update_info,
             update_start,
             save_file,
-            show_saved
+            show_saved,
+            save_widget
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
