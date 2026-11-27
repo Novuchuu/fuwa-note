@@ -1,6 +1,6 @@
 # Changelog
 
-## Next (not released yet)
+## 0.3.2 (27 November 2026)
 
 - **Unpin from the Pinned page.** Swipe a pin left to unpin it, the same swipe that pins a line. Swiping left on
   the empty part of the page still goes back.
