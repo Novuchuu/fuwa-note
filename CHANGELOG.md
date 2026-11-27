@@ -1,6 +1,6 @@
 # Changelog
 
-## Next (not released yet)
+## 0.3.0 (27 November 2026)
 
 - **Pinned lines.** The pin on the keyboard bar (or Ctrl+P on the PC) pins the line you're typing in, and so does swiping a
   line to the right (again to unpin); it gets a small pin at its end. Swipe left on a page (Alt+→ or a sideways touchpad swipe on the PC) for the Pinned page:
@@ -10,6 +10,11 @@
 - **Export as text.** Settings → Export as text gives every day's words as Markdown or plain text.
 - **Select all on the PC.** Ctrl+A after clicking beside the page, and Select all in the right-click menu, now
   select the whole page too.
+- **Updates between devices, like Fuwa Focus**: when a paired device has a newer Fuwa Note, a line at the top of
+  the page says so, with **Update** and **Later** (an older one elsewhere: **OK**). A phone gets the update straight
+  from a paired PC that has it, over Wi-Fi; the PC with the project folder rebuilds itself. Settings shows which
+  device has which version.
+- **Scan a code** on a phone opens the camera to scan another device's pairing code.
 
 ## 0.2.0 (26 November 2026)
 
@@ -21,11 +26,6 @@
   another phone to scan or type. Phones answer sync while the app is open, so every device syncs with whichever
   others are on the Wi-Fi, and notes travel across all of them like a mesh. Paired devices show a phone or a
   computer for what they are.
-- **Updates between devices, like Fuwa Focus**: when a paired device has a newer Fuwa Note, a line at the top of
-  the page says so, with **Update** and **Later** (an older one elsewhere: **OK**). A phone gets the update straight
-  from a paired PC that has it, over Wi-Fi; the PC with the project folder rebuilds itself. Settings shows which
-  device has which version.
-- **Scan a code** on a phone opens the camera to scan another device's pairing code.
 - **Windows app**, built and installed with **Install Fuwa Note.bat** (a small window shows the steps). On the PC
   where the project folder is, ⚙ → Updates rebuilds and reinstalls it when the code changes, like Fuwa Focus.
 - **Build Fuwa Note** (build-all.bat): the Windows installer and the signed APK in `release\<version>\`, with

@@ -11,6 +11,15 @@ export interface NewsItem {
 
 export const NEWS: { v: string; items: NewsItem[] }[] = [
   {
+    v: '0.3.0',
+    items: [
+      { icon: '📌', title: 'Pin a line', text: 'Tap the pin, or swipe a line right. Swipe left to see them all.' },
+      { icon: '💾', title: 'Backup', text: 'Settings → Backup keeps every note and photo in one file.' },
+      { icon: '📝', title: 'Export as text', text: 'Settings → Export as text, as Markdown or plain text.' },
+      { icon: '🔔', title: 'Updates', text: 'A paired device with a newer Fuwa Note tells you, and can send it over.' }
+    ]
+  },
+  {
     v: '0.2.0',
     items: [
       { icon: '📋', title: 'Select the whole page', text: 'Select all now takes in every line of the day.' },
