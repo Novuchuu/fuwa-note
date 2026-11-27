@@ -1,7 +1,8 @@
 /*
  * A sideways swipe (a finger on the phone, two fingers on a PC touchpad), for going between a day's page and the
  * Pinned page. Only clearly sideways moves count, so scrolling up and down is never mistaken for one.
- * The element needs `touch-action: pan-y` so the phone hands sideways moves to the page.
+ * The element needs `touch-action: pan-y` so the phone hands sideways moves to the page. A part marked
+ * `data-own-swipe` handles its own swipes and is left out.
  */
 export interface SwipeTo {
   left?: () => void;
@@ -16,6 +17,8 @@ export function swipe(el: HTMLElement, to: SwipeTo) {
 
   const down = (e: PointerEvent) => {
     if (e.pointerType !== 'touch' || !e.isPrimary) return;
+    /* Something with its own swipe (a pin on the Pinned page) keeps it. */
+    if ((e.target as Element | null)?.closest?.('[data-own-swipe]')) return;
     start = { x: e.clientX, y: e.clientY, id: e.pointerId };
   };
   const up = (e: PointerEvent) => {

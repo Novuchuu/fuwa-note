@@ -2,12 +2,12 @@
   /*
    * The Pinned page: every pinned line from every day, newest day first, each with its day under it. Reached by
    * swiping right on a day's page (on the PC: a sideways swipe on the touchpad, or Alt+←). There's deliberately
-   * nothing on the day page pointing to it. Tapping a line opens its day; swiping left, Escape or the back
-   * gesture come back.
+   * nothing on the day page pointing to it. Tapping a line opens its day. Swiping a line left unpins it, the same
+   * swipe that pins it on its page; swiping left anywhere else, Escape or the back gesture come back.
    */
   import { onMount } from 'svelte';
   import { fly } from 'svelte/transition';
-  import { S, pinnedLines } from './store.svelte';
+  import { S, pinnedLines, setPin } from './store.svelte';
   import { clock } from './clock.svelte';
   import { toDate } from './days';
   import { opened } from './back.svelte';
@@ -49,6 +49,50 @@
     return day.slice(0, 4) === clock.today.slice(0, 4) ? s : `${s} ${d.getFullYear()}`;
   }
 
+  /*
+   * Swipe a pin left to unpin it (touch only), like on a day's page. Rows are marked data-own-swipe so the page's
+   * swipe (which would leave the Pinned page) ignores them, and a tap after a swipe doesn't open the day.
+   */
+  const UNPIN_AT = 64;
+  let slide = $state<{ id: string; dx: number } | null>(null);
+  let touch: { id: string; x: number; y: number; p: number; way: '' | 'side' | 'no' } | null = null;
+  let slid = false;
+  function rowDown(id: string, e: PointerEvent) {
+    if (e.pointerType !== 'touch' || !e.isPrimary) return;
+    slid = false;
+    touch = { id, x: e.clientX, y: e.clientY, p: e.pointerId, way: '' };
+  }
+  function rowMove(e: PointerEvent) {
+    if (!touch || e.pointerId !== touch.p || touch.way === 'no') return;
+    const dx = e.clientX - touch.x;
+    const dy = e.clientY - touch.y;
+    if (!touch.way) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      touch.way = dx < 0 && Math.abs(dx) > Math.abs(dy) * 2 ? 'side' : 'no';
+      if (touch.way === 'no') return;
+    }
+    slid = true;
+    slide = { id: touch.id, dx: Math.max(0, Math.min(-dx, UNPIN_AT * 1.4)) };
+  }
+  function rowUp(e: PointerEvent) {
+    if (!touch || e.pointerId !== touch.p) return;
+    const s = slide;
+    touch = null;
+    slide = null;
+    if (s && s.dx >= UNPIN_AT) setPin(s.id, false);
+  }
+  function rowCancel() {
+    touch = null;
+    slide = null;
+  }
+  function tap(day: string, id: string) {
+    if (slid) {
+      slid = false;
+      return;
+    }
+    pick(day, id);
+  }
+
   const words = (x: string, kind?: string) => x.trim() || (kind?.startsWith('video/') ? 'Video' : 'Photo');
 </script>
 
@@ -61,7 +105,20 @@
     {#if pins.length}
       <div class="list">
         {#each pins as l (l.id)}
-          <button type="button" class="pin" onclick={() => pick(l.day, l.id)}>
+          {@const sl = slide?.id === l.id ? slide.dx : 0}
+          <button
+            type="button"
+            class="pin"
+            data-own-swipe
+            class:sliding={sl > 0}
+            class:ready={sl >= UNPIN_AT}
+            style:transform={sl ? `translateX(${-sl * 0.6}px)` : null}
+            onpointerdown={(e) => rowDown(l.id, e)}
+            onpointermove={rowMove}
+            onpointerup={rowUp}
+            onpointercancel={rowCancel}
+            onclick={() => tap(l.day, l.id)}
+          >
             <span class="x">{words(l.x, l.m[0]?.kind)}</span>
             <span class="d">{when(l.day)}</span>
           </button>
@@ -123,6 +180,19 @@
     gap: 2px;
     cursor: pointer;
     border-radius: 8px;
+  }
+  .pin {
+    touch-action: pan-y;
+    transition:
+      transform 0.18s ease,
+      opacity 0.18s ease;
+  }
+  .pin.sliding {
+    transition: none;
+  }
+  /* Letting go now would unpin it. */
+  .pin.ready {
+    opacity: 0.45;
   }
   .pin:focus-visible {
     outline: 2px solid var(--accent);
