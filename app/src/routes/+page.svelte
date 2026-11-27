@@ -1,7 +1,7 @@
 <script lang="ts">
   /*
    * Fuwa Note: one page. The ✿ and the date at the top, today's notes under them. Hold the ✿ for past days
-   * (and ⚙ Settings from there). A new page starts at midnight. Swipe left for the Pinned page (Pins.svelte).
+   * (and ⚙ Settings from there). A new page starts at midnight. Swipe right for the Pinned page (Pins.svelte).
    */
   import { onMount } from 'svelte';
   import '../app.css';
@@ -31,7 +31,7 @@
 
   let menu = $state(false);
 
-  /* The Pinned page: swipe left (Alt+→ on the PC). Picking a line there opens its day, scrolled to it. */
+  /* The Pinned page: swipe right (Alt+← on the PC). Picking a line there opens its day, scrolled to it. */
   let pins = $state(false);
   function openPins() {
     if (menu || view || pins) return;
@@ -51,7 +51,7 @@
     setTimeout(() => line.classList.remove('flash'), 1600);
   }
   function pageKey(e: KeyboardEvent) {
-    if (e.altKey && !e.ctrlKey && !e.metaKey && e.key === 'ArrowRight') {
+    if (e.altKey && !e.ctrlKey && !e.metaKey && e.key === 'ArrowLeft') {
       e.preventDefault();
       openPins();
     }
@@ -162,7 +162,7 @@
 <svelte:window onkeydown={pageKey} />
 
 {#if storage.ready}
-  <main class="page" use:swipe={{ left: openPins }}>
+  <main class="page" use:swipe={{ right: openPins }}>
     <header>
       <Flower onhold={() => (menu = true)} />
       <span class="date">{longDay(day)}</span>

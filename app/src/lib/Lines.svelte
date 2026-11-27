@@ -14,8 +14,8 @@
    *   once something is typed. It already has the id it will get, so the same textarea stays on screen and the
    *   keyboard never loses its place.
    * - A line left empty (no words, no photos) is tidied away when the caret leaves it.
-   * - Swiping a line to the right pins or unpins it (touch only; see linePin). Swiping left anywhere on the page
-   *   still opens the Pinned page (+page.svelte), so the two never clash.
+   * - Swiping a line to the left pins or unpins it (touch only; see slideDown). Swiping right anywhere on the page
+   *   opens the Pinned page (+page.svelte), so the two never clash.
    * - Select all (Ctrl+A, the PC's right-click "Select all", or "Select all" in the phone's text menu:
    *   MainActivity.kt passes it here) selects the whole page, not just one line; holding a word still selects
    *   inside its line as usual. See selectWhole().
@@ -184,12 +184,12 @@
     editing.empty = !l || l.x.trim() === '';
   });
 
-  /* ---------- swipe a line right: pin or unpin it ---------- */
+  /* ---------- swipe a line left: pin or unpin it ---------- */
 
   /*
-   * A finger moving clearly sideways to the right over a line drags it along a little, showing the pin; let go
-   * past PIN_AT and the line is pinned (or unpinned). Up-and-down moves are left to scrolling, and a left move is
-   * left to the page (the Pinned page).
+   * A finger moving clearly sideways to the left over a line drags it along a little, showing the pin; let go
+   * past PIN_AT and the line is pinned (or unpinned). Up-and-down moves are left to scrolling, and a move to the
+   * right is left to the page (the Pinned page). `dx` is how far it has gone left.
    */
   const PIN_AT = 64;
   let slide = $state<{ id: string; dx: number } | null>(null);
@@ -204,10 +204,10 @@
     const dy = e.clientY - touch.y;
     if (!touch.way) {
       if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-      touch.way = dx > 0 && Math.abs(dx) > Math.abs(dy) * 2 ? 'side' : 'no';
+      touch.way = dx < 0 && Math.abs(dx) > Math.abs(dy) * 2 ? 'side' : 'no';
       if (touch.way === 'no') return;
     }
-    slide = { id: touch.id, dx: Math.max(0, Math.min(dx, PIN_AT * 1.4)) };
+    slide = { id: touch.id, dx: Math.max(0, Math.min(-dx, PIN_AT * 1.4)) };
   }
   function slideUp(e: PointerEvent) {
     if (!touch || e.pointerId !== touch.p) return;
@@ -460,7 +460,7 @@
       role="group"
       class:bare={big.length > 0 && !l.x}
       class:sliding={sl > 0}
-      style:transform={sl ? `translateX(${sl * 0.6}px)` : null}
+      style:transform={sl ? `translateX(${-sl * 0.6}px)` : null}
       onpointerdown={(e) => slideDown(l.id, e)}
       onpointermove={slideMove}
       onpointerup={slideUp}
@@ -521,10 +521,10 @@
   .line.sliding {
     transition: none;
   }
-  /* The pin that shows beside a line being swiped right; filled once letting go would pin it. */
+  /* The pin that shows beside a line being swiped left; filled once letting go would pin it. */
   .pinHint {
     position: absolute;
-    left: -30px;
+    right: -30px;
     top: 4px;
     width: 18px;
     height: 22px;
