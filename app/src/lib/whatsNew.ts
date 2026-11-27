@@ -14,6 +14,7 @@ export const NEWS: { v: string; items: NewsItem[] }[] = [
   {
     v: '0.3.2',
     items: [
+      { icon: '🏠', title: 'Widgets', text: "Today's page, Pinned and Quick write, for your home screen." },
       { icon: '📌', title: 'Pin a line', text: 'Tap the pin, or swipe a line left. Swipe right to see them all.' },
       { icon: '💾', title: 'Backup', text: 'Settings → Backup keeps every note and photo in one file.' },
       { icon: '📝', title: 'Export as text', text: 'Settings → Export as text, as Markdown or plain text.' },
