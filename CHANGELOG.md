@@ -2,8 +2,8 @@
 
 ## Next (not released yet)
 
-- **Pinned lines.** The pin on the keyboard bar (or Ctrl+P on the PC) pins the line you're typing in; it gets a
-  small pin at its end. Swipe left on a page (Alt+→ or a sideways touchpad swipe on the PC) for the Pinned page:
+- **Pinned lines.** The pin on the keyboard bar (or Ctrl+P on the PC) pins the line you're typing in, and so does swiping a
+  line to the right (again to unpin); it gets a small pin at its end. Swipe left on a page (Alt+→ or a sideways touchpad swipe on the PC) for the Pinned page:
   every pinned line with its day. Tap one to open its day. Swipe right, or go back, to return.
 - **Backup.** Settings → Backup makes one file with every note, photo and video, to send or save. Restore a
   backup… adds its notes back: anything missing (or deleted since) returns, and nothing here is wiped.

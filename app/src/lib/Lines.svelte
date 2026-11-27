@@ -14,6 +14,8 @@
    *   once something is typed. It already has the id it will get, so the same textarea stays on screen and the
    *   keyboard never loses its place.
    * - A line left empty (no words, no photos) is tidied away when the caret leaves it.
+   * - Swiping a line to the right pins or unpins it (touch only; see linePin). Swiping left anywhere on the page
+   *   still opens the Pinned page (+page.svelte), so the two never clash.
    * - Select all (Ctrl+A, the PC's right-click "Select all", or "Select all" in the phone's text menu:
    *   MainActivity.kt passes it here) selects the whole page, not just one line; holding a word still selects
    *   inside its line as usual. See selectWhole().
@@ -182,7 +184,46 @@
     editing.empty = !l || l.x.trim() === '';
   });
 
-  /* ---------- select all: the whole page ---------- */
+  /* ---------- swipe a line right: pin or unpin it ---------- */
+
+  /*
+   * A finger moving clearly sideways to the right over a line drags it along a little, showing the pin; let go
+   * past PIN_AT and the line is pinned (or unpinned). Up-and-down moves are left to scrolling, and a left move is
+   * left to the page (the Pinned page).
+   */
+  const PIN_AT = 64;
+  let slide = $state<{ id: string; dx: number } | null>(null);
+  let touch: { id: string; x: number; y: number; p: number; way: '' | 'side' | 'no' } | null = null;
+  function slideDown(id: string, e: PointerEvent) {
+    if (e.pointerType !== 'touch' || !e.isPrimary || whole || isGhost(id)) return;
+    touch = { id, x: e.clientX, y: e.clientY, p: e.pointerId, way: '' };
+  }
+  function slideMove(e: PointerEvent) {
+    if (!touch || e.pointerId !== touch.p || touch.way === 'no') return;
+    const dx = e.clientX - touch.x;
+    const dy = e.clientY - touch.y;
+    if (!touch.way) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      touch.way = dx > 0 && Math.abs(dx) > Math.abs(dy) * 2 ? 'side' : 'no';
+      if (touch.way === 'no') return;
+    }
+    slide = { id: touch.id, dx: Math.max(0, Math.min(dx, PIN_AT * 1.4)) };
+  }
+  function slideUp(e: PointerEvent) {
+    if (!touch || e.pointerId !== touch.p) return;
+    const s = slide;
+    touch = null;
+    slide = null;
+    if (!s || s.dx < PIN_AT) return;
+    const l = page.find((x) => x.id === s.id);
+    if (l && hasContent(l)) setPin(l.id, !l.pin);
+  }
+  function slideCancel() {
+    touch = null;
+    slide = null;
+  }
+
+    /* ---------- select all: the whole page ---------- */
 
   /*
    * Each line is its own text box, and a selection can't cross from one to the next. So "Select all" shows the
@@ -413,7 +454,23 @@
   {#each rows as l (l.id)}
     {@const big = l.m.filter((m) => m.big)}
     {@const small = l.m.filter((m) => !m.big)}
-    <div class="line" class:bare={big.length > 0 && !l.x}>
+    {@const sl = slide?.id === l.id ? slide.dx : 0}
+    <div
+      class="line"
+      role="group"
+      class:bare={big.length > 0 && !l.x}
+      class:sliding={sl > 0}
+      style:transform={sl ? `translateX(${sl * 0.6}px)` : null}
+      onpointerdown={(e) => slideDown(l.id, e)}
+      onpointermove={slideMove}
+      onpointerup={slideUp}
+      onpointercancel={slideCancel}
+    >
+      {#if sl}
+        <svg class="pinHint" class:ready={sl >= PIN_AT} viewBox="0 0 24 24" aria-hidden="true" style:opacity={Math.min(1, sl / PIN_AT)}
+          ><path d="M12 17v5" /><path d="M9 10.8V6h6v4.8l2.6 2.2c.6.5.3 1.5-.5 1.5H6.9c-.8 0-1.1-1-.5-1.5z" /><path d="M8 3h8" /></svg
+        >
+      {/if}
       {#each big as m (m.key)}
         <Pic {m} onopen={() => onopen(l, m)} />
       {/each}
@@ -454,9 +511,31 @@
     gap: 14px;
   }
   .line {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 10px;
+    touch-action: pan-y;
+    transition: transform 0.18s ease;
+  }
+  .line.sliding {
+    transition: none;
+  }
+  /* The pin that shows beside a line being swiped right; filled once letting go would pin it. */
+  .pinHint {
+    position: absolute;
+    left: -30px;
+    top: 4px;
+    width: 18px;
+    height: 22px;
+    fill: none;
+    stroke: var(--mark);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .pinHint.ready path:nth-child(2) {
+    fill: var(--mark);
   }
   /* A full-width picture with no words: its empty line stays out of sight until the caret goes into it. */
   .line.bare:not(:focus-within) .words {
