@@ -1,4 +1,11 @@
 <resources>
     <string name="app_name">"Fuwa Note"</string>
     <string name="main_activity_title">"Fuwa Note"</string>
+    <!-- Home-screen widgets (NoteWidgets.kt). -->
+    <string name="w_today_label">Today's page</string>
+    <string name="w_today_about">Today's lines and photos</string>
+    <string name="w_pins_label">Pinned</string>
+    <string name="w_pins_about">Your pinned lines</string>
+    <string name="w_write_label">Quick write</string>
+    <string name="w_write_about">Write or take a photo for today</string>
 </resources>

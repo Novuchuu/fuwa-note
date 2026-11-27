@@ -82,16 +82,21 @@ class MainActivity : TauriActivity() {
   override fun onPause() {
     super.onPause()
     try { wifiLock?.release() } catch (_: Exception) {}
+    // The page writes the widgets' summary as it goes to the background (widgets.ts): redraw them.
+    try { NoteWidgets.refreshAll(this) } catch (_: Exception) {}
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     // Fuwa Note: keep the opening screen up until the page has drawn (Launch.kt).
     Launch.starting()
+    // The home-screen widgets' camera button hands its photo back here (WidgetLinks.kt).
+    WidgetLinks.register(this)
     super.onCreate(savedInstanceState)
     Launch.hold(this)
-    // Opened from the PC's pairing QR code (PairLinks.kt).
+    // Opened from the PC's pairing QR code (PairLinks.kt), or from a home-screen widget (WidgetLinks.kt).
     PairLinks.take(intent)
+    WidgetLinks.take(this, intent)
   }
 
   // A pairing link while the app is already open.
@@ -99,6 +104,7 @@ class MainActivity : TauriActivity() {
     super.onNewIntent(intent)
     setIntent(intent)
     PairLinks.take(intent)
+    WidgetLinks.take(this, intent)
   }
 
   // The page's bridges. The web view only loads the app's own pages.
@@ -106,6 +112,9 @@ class MainActivity : TauriActivity() {
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
     web = webView
+    WidgetLinks.attach(webView)
+    // Home-screen widgets (WidgetLinks.kt): what a tapped widget asked for, and the photo its camera took.
+    webView.addJavascriptInterface(WidgetLinks.Bridge(this), "FuwaWidget")
     webView.addJavascriptInterface(PairLinks.Bridge(this), "FuwaPair")
     webView.addJavascriptInterface(Launch.Bridge(this), "FuwaLaunch")
     // "Update" from a paired PC (UpdateInstaller.kt): hands a copied update to Android's installer.

@@ -1,5 +1,12 @@
 # Changelog
 
+## Next (not released yet)
+
+- **Home-screen widgets** (Android). Three to pick from: **Today's page** (today's lines with their pins and
+  photos; the biggest size shows big photos big), **Pinned** (your pinned lines with their days) and **Quick write**
+  (✿ Write opens a new line with the keyboard up; the camera button takes a photo straight onto today's page).
+  They follow the app's light/dark choice.
+
 ## 0.3.2 (27 November 2026)
 
 - **Unpin from the Pinned page.** Swipe a pin left to unpin it, the same swipe that pins a line. Swiping left on

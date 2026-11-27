@@ -6,12 +6,13 @@
   import { onMount } from 'svelte';
   import '../app.css';
   import type { Line, Media } from '$lib/types';
-  import { S, storage, openStorage, saveNow, save } from '$lib/store.svelte';
+  import { S, storage, openStorage, saveNow, save, addLine } from '$lib/store.svelte';
   import { longDay } from '$lib/days';
   import { clock, startClock } from '$lib/clock.svelte';
   import { applyLook } from '$lib/look.svelte';
-  import { clearUnused } from '$lib/media.svelte';
-  import { appDrawn, syncReadLink, syncPair, takePairLink, onPhone, updateInfo, updateStart } from '$lib/native';
+  import { clearUnused, fromFile } from '$lib/media.svelte';
+  import { appDrawn, syncReadLink, syncPair, takePairLink, onPhone, updateInfo, updateStart, takeWidgetAsk, widgetPhoto, showKeyboard } from '$lib/native';
+  import { startWidgets, pushWidgets } from '$lib/widgets';
   import { sync, startAutoSync, startSyncHost, answerPair, refreshPeers, syncWith, newestElsewhere, olderElsewhere, updateFromPc } from '$lib/syncRun.svelte';
   import Flower from '$lib/Flower.svelte';
   import Lines from '$lib/Lines.svelte';
@@ -50,6 +51,44 @@
     line.classList.add('flash');
     setTimeout(() => line.classList.remove('flash'), 1600);
   }
+  /*
+   * A home-screen widget was tapped (NoteWidgets.kt): open today or the Pinned page, start a new line with the
+   * keyboard up ("Write"), or put the photo its camera button took on a new line of today's page, big.
+   */
+  async function fromWidget() {
+    if (!storage.ready) return;
+    const ask = takeWidgetAsk();
+    if (!ask) return;
+    menu = false;
+    view = null;
+    picked = '';
+    if (ask === 'pins') {
+      if (!pins) openPins();
+      return;
+    }
+    pins = false;
+    await tick();
+    if (ask === 'write') {
+      lines?.typeAtEnd();
+      showKeyboard();
+    } else if (ask === 'photo') {
+      const file = widgetPhoto();
+      if (!file) return;
+      try {
+        const id = addLine(clock.today, { media: [await fromFile(file, true)] });
+        await tick();
+        document.getElementById('ln-' + id)?.closest('.line')?.scrollIntoView({ block: 'center' });
+      } catch {
+        /* not enough room for it: the camera app keeps its own copy only if it chose to */
+      }
+    }
+  }
+
+  /* A new day: the widgets show its (empty) page. */
+  $effect(() => {
+    if (storage.ready) pushWidgets(clock.today);
+  });
+
   function pageKey(e: KeyboardEvent) {
     if (e.altKey && !e.ctrlKey && !e.metaKey && e.key === 'ArrowLeft') {
       e.preventDefault();
@@ -138,12 +177,20 @@
       requestAnimationFrame(() => appDrawn());
       clearUnused();
       stops.push(startAutoSync());
+      stops.push(startWidgets(() => clock.today));
+      (window as unknown as { fuwaWidgetAsk?: () => void }).fuwaWidgetAsk = () => void fromWidget();
+      stops.push(() => delete (window as unknown as { fuwaWidgetAsk?: () => void }).fuwaWidgetAsk);
+      fromWidget();
       const host = await startSyncHost();
       if (gone) host();
       else stops.push(host);
       checkLink();
     })();
-    const back = () => document.visibilityState === 'visible' && checkLink();
+    const back = () => {
+      if (document.visibilityState !== 'visible') return;
+      checkLink();
+      fromWidget();
+    };
     document.addEventListener('visibilitychange', back);
     return () => {
       gone = true;

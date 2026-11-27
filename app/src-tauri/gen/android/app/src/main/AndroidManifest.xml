@@ -33,6 +33,20 @@
             </intent-filter>
         </activity>
 
+        <!-- Home-screen widgets (NoteWidgets.kt). Not exported; a tap only opens the app (WidgetLinks.kt). -->
+        <receiver android:name=".TodayWidget" android:exported="false" android:label="@string/w_today_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_today" />
+        </receiver>
+        <receiver android:name=".PinsWidget" android:exported="false" android:label="@string/w_pins_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_pins" />
+        </receiver>
+        <receiver android:name=".WriteWidget" android:exported="false" android:label="@string/w_write_label">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_write" />
+        </receiver>
+
         <provider
           android:name="androidx.core.content.FileProvider"
           android:authorities="${applicationId}.fileprovider"
