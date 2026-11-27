@@ -21,10 +21,15 @@ describe("What's new", () => {
     flushSync();
     const card = () => document.querySelector('.wn') as HTMLElement;
     expect(card().textContent).toContain(NEWS[0].items[0].title);
-    (Array.from(card().querySelectorAll('button')).find((b) => b.textContent === 'Next') as HTMLButtonElement).click();
-    flushSync();
-    expect(card().textContent).toContain(NEWS[0].items[1].title);
-    (Array.from(card().querySelectorAll('button')).find((b) => b.textContent === 'Lovely!') as HTMLButtonElement).click();
+    const button = (label: string) => Array.from(card().querySelectorAll('button')).find((b) => b.textContent === label);
+    // Next goes through every card; the last one says Lovely! instead.
+    for (const item of NEWS[0].items.slice(1)) {
+      (button('Next') as HTMLButtonElement).click();
+      flushSync();
+      expect(card().textContent).toContain(item.title);
+    }
+    expect(button('Next')).toBeUndefined();
+    (button('Lovely!') as HTMLButtonElement).click();
     expect(closed).toBe(true);
     expect(S.news).toBe(NEWS[0].v);
   });
