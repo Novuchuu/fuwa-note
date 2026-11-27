@@ -1,9 +1,16 @@
 (globalThis as any).ResizeObserver = class { observe() {} disconnect() {} };
 Element.prototype.scrollIntoView = function () {};
+/* jsdom has no Web Animations; the Pinned page slides in with one. */
+(Element.prototype as unknown as { animate: unknown }).animate = function () {
+  const a = { onfinish: null as null | (() => void), cancel() {}, finished: Promise.resolve(), currentTime: 0, playState: 'finished' };
+  setTimeout(() => a.onfinish?.(), 0);
+  return a;
+};
 import { describe, expect, it } from 'vitest';
 import { mount, flushSync, tick } from 'svelte';
 import Lines from '$lib/Lines.svelte';
-import { S, linesOn, addLine } from '$lib/store.svelte';
+import Pins from '$lib/Pins.svelte';
+import { S, linesOn, addLine, setPin } from '$lib/store.svelte';
 
 describe('select all', () => {
   it('selects the whole page and replaces it', async () => {
@@ -99,5 +106,28 @@ describe('select all', () => {
     await tick();
     flushSync();
     expect(main.querySelector('.whole')).toBeTruthy();
+  });
+
+  it('on the Pinned page, Ctrl+A takes only the pins, not the day page under it', () => {
+    const day = '2026-11-28';
+    S.lines = [];
+    addLine(day, { text: 'not pinned' });
+    setPin(addLine(day, { text: 'pinned one' }), true);
+    const target = document.createElement('div');
+    document.body.append(target);
+    mount(Lines, { target, props: { day, onopen: () => {} } });
+    const over = document.createElement('div');
+    document.body.append(over);
+    mount(Pins, { target: over, props: { onpick: () => {}, onclose: () => {} } });
+    flushSync();
+    (document.activeElement as HTMLElement | null)?.blur();
+    const e = new KeyboardEvent('keydown', { key: 'a', ctrlKey: true, bubbles: true, cancelable: true });
+    document.body.dispatchEvent(e);
+    flushSync();
+    expect(e.defaultPrevented).toBe(true);
+    expect(target.querySelector('.whole')).toBeNull();
+    const sel = getSelection()?.toString() ?? '';
+    expect(sel).toContain('pinned one');
+    expect(sel).not.toContain('not pinned');
   });
 });

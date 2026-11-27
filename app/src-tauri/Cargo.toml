@@ -1,6 +1,6 @@
 [package]
 name = "fuwa-note"
-version = "0.3.1"
+version = "0.3.2"
 description = "One soft page of notes a day"
 authors = ["you"]
 edition = "2024"
