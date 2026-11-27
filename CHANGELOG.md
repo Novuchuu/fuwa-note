@@ -4,6 +4,8 @@
 
 - **Unpin from the Pinned page.** Swipe a pin left to unpin it, the same swipe that pins a line. Swiping left on
   the empty part of the page still goes back.
+- **Select all on the Pinned page** (Ctrl+A or the right-click menu) now takes just the pins, not the day page
+  under it.
 
 ## 0.3.1 (27 November 2026)
 

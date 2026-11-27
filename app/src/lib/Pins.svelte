@@ -26,9 +26,24 @@
         close();
       }
     };
+    /*
+     * Select all takes the pins on this page only. It runs before the day page's own Ctrl+A (capture), which skips it once
+     * it's handled; the day page underneath is inert while this is open, so the browser's Select all can't reach it.
+     */
+    const all = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'a') return;
+      e.preventDefault();
+      if (listEl) getSelection()?.selectAllChildren(listEl);
+      else getSelection()?.removeAllRanges();
+    };
     document.addEventListener('keydown', key);
-    return () => document.removeEventListener('keydown', key);
+    window.addEventListener('keydown', all, true);
+    return () => {
+      document.removeEventListener('keydown', key);
+      window.removeEventListener('keydown', all, true);
+    };
   });
+  let listEl = $state<HTMLElement>();
   function close() {
     release();
     onclose();
@@ -103,7 +118,7 @@
       <span class="label">Pinned</span>
     </header>
     {#if pins.length}
-      <div class="list">
+      <div class="list" bind:this={listEl}>
         {#each pins as l (l.id)}
           {@const sl = slide?.id === l.id ? slide.dx : 0}
           <button
