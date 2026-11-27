@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1 (27 November 2026)
+
+- **Swipes swapped.** Swipe a line to the left to pin or unpin it. Swipe right on a page for the Pinned page, and
+  left to come back. On the PC: Alt+← opens the Pinned page, Alt+→ comes back.
+
 ## 0.3.0 (27 November 2026)
 
 - **Pinned lines.** The pin on the keyboard bar (or Ctrl+P on the PC) pins the line you're typing in, and so does swiping a

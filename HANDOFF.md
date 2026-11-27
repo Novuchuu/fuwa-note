@@ -55,8 +55,8 @@ The designs are on the "One-page notes app – 6 designs" canvas (rows P1, M4/M5
 ## Changed on 27 November 2026
 
 - **Pins** (`Line.pin`, `setPin`, `pinnedLines` in store; `Pins.svelte`; `swipe.ts`): the pin button on the keyboard
-  bar (MediaBar), Ctrl+P in a line, or swiping a line right (touch; `slide*` in Lines.svelte). The Pinned page has no button or dots on purpose: swipe left on the day page
-  (touch), a sideways touchpad swipe or Alt+→ on the PC. Onboarding should mention it. A device on an older version
+  bar (MediaBar), Ctrl+P in a line, or swiping a line left (touch; `slide*` in Lines.svelte). The Pinned page has no button or dots on purpose: swipe right on the day page
+  (touch), a sideways touchpad swipe or Alt+← on the PC (0.3.0 had these the other way round). Onboarding should mention it. A device on an older version
   drops `pin` when it rewrites a line, so update every device.
 - **Backup / Export as text** (`backup.ts`, `Backup.svelte`, two cards in Settings that open on tap). Files go out
   through Fuwa Focus's file bridge: `FileBridge.kt` (share menu, or Downloads/Fuwa Note on Android 10+) and

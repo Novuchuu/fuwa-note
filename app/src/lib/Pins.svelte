@@ -1,8 +1,8 @@
 <script lang="ts">
   /*
    * The Pinned page: every pinned line from every day, newest day first, each with its day under it. Reached by
-   * swiping left on a day's page (on the PC: a sideways swipe on the touchpad, or Alt+→). There's deliberately
-   * nothing on the day page pointing to it. Tapping a line opens its day; swiping right, Escape or the back
+   * swiping right on a day's page (on the PC: a sideways swipe on the touchpad, or Alt+←). There's deliberately
+   * nothing on the day page pointing to it. Tapping a line opens its day; swiping left, Escape or the back
    * gesture come back.
    */
   import { onMount } from 'svelte';
@@ -21,7 +21,7 @@
   onMount(() => {
     release = opened(onclose);
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' || (e.altKey && e.key === 'ArrowLeft')) {
+      if (e.key === 'Escape' || (e.altKey && e.key === 'ArrowRight')) {
         e.preventDefault();
         close();
       }
@@ -52,7 +52,7 @@
   const words = (x: string, kind?: string) => x.trim() || (kind?.startsWith('video/') ? 'Video' : 'Photo');
 </script>
 
-<div class="pins" role="dialog" aria-modal="true" aria-label="Pinned" transition:fly={{ x: 48, duration: 180 }} use:swipe={{ right: close }}>
+<div class="pins" role="dialog" aria-modal="true" aria-label="Pinned" transition:fly={{ x: -48, duration: 180 }} use:swipe={{ left: close }}>
   <div class="page">
     <header>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5" /><path d="M9 10.8V6h6v4.8l2.6 2.2c.6.5.3 1.5-.5 1.5H6.9c-.8 0-1.1-1-.5-1.5z" /><path d="M8 3h8" /></svg>
