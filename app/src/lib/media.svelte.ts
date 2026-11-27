@@ -57,6 +57,18 @@ async function store(key: string, blob: Blob): Promise<void> {
   urls[key] = URL.createObjectURL(blob);
 }
 
+/** A stored file (for a backup), or null when it isn't there. */
+export async function fileOf(key: string, kind: string): Promise<Blob | null> {
+  try {
+    return memory.get(key) ?? (inApp() ? await readStoredFile(key, kind) : null);
+  } catch {
+    return null;
+  }
+}
+
+/** Store a file a backup brought back. */
+export const putFile = (key: string, blob: Blob): Promise<void> => store(key, blob);
+
 const toBlob = (c: HTMLCanvasElement, type: string, q: number) =>
   new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('encode'))), type, q));
 

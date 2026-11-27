@@ -33,6 +33,8 @@ export interface Line {
   m: Media[];
   /** Last change, ms since 1970. */
   ed: number;
+  /** Pinned: shown on the Pinned page too (swipe left from a day). */
+  pin?: true;
   /** Deleted (kept so the deletion syncs). */
   gone?: true;
 }

@@ -20,7 +20,7 @@
    */
   import { tick, onMount } from 'svelte';
   import type { Line, Media } from './types';
-  import { S, linesOn, hasContent, addLine, setText, splitLine, joinUp, removeLine, newId } from './store.svelte';
+  import { S, linesOn, hasContent, addLine, setText, splitLine, joinUp, removeLine, newId, setPin } from './store.svelte';
   import Pic from './Pic.svelte';
   import { onPhone } from './native';
 
@@ -120,6 +120,11 @@
         e.preventDefault();
         void selectWhole();
       }
+    } else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'p') {
+      /* Pin or unpin this line (and never the print window). */
+      e.preventDefault();
+      const l = page.find((x) => x.id === id);
+      if (l) setPin(id, !l.pin);
     } else if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       enter(id, el);
@@ -217,7 +222,7 @@
       t.textContent = live[i]?.value ?? '';
       ta.replaceWith(t);
     });
-    for (const el of Array.from(copy.querySelectorAll('button, img, video'))) {
+    for (const el of Array.from(copy.querySelectorAll('button, img, video, svg'))) {
       el.setAttribute('contenteditable', 'false');
       el.setAttribute('tabindex', '-1');
     }
@@ -434,6 +439,9 @@
         {#each small as m (m.key)}
           <Pic {m} onopen={() => onopen(l, m)} />
         {/each}
+        {#if l.pin}
+          <svg class="pinned" viewBox="0 0 24 24" role="img" aria-label="Pinned"><path d="M12 17v5" /><path d="M9 10.8V6h6v4.8l2.6 2.2c.6.5.3 1.5-.5 1.5H6.9c-.8 0-1.1-1-.5-1.5z" /><path d="M8 3h8" /></svg>
+        {/if}
       </div>
     </div>
   {/each}
@@ -500,6 +508,22 @@
     color: var(--ink);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+  }
+  .pinned {
+    align-self: flex-start;
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin-top: 7px;
+    fill: var(--mark);
+    stroke: var(--mark);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.7;
+  }
+  .lines :global(.pinned) {
+    pointer-events: none;
   }
   textarea::placeholder {
     color: var(--ink-soft);

@@ -1,9 +1,10 @@
 //! Fuwa Note's native side. Small on purpose: saving the notes file (state.rs), keeping photos and videos
-//! (mine.rs), and syncing with a paired device over Wi-Fi (p2p.rs, sync.rs). The rest is the page (src/).
+//! (mine.rs), saving a backup or an export to Downloads (files.rs), and syncing with a paired device over Wi-Fi (p2p.rs, sync.rs). The rest is the page (src/).
 //! state.rs, mine.rs, p2p.rs and sync.rs come from Fuwa Focus.
 
 use tauri::Manager;
 
+mod files;
 mod mine;
 mod p2p;
 mod state;
@@ -92,6 +93,20 @@ fn mine_del(app: tauri::AppHandle, key: String) -> Result<(), String> {
     mine::del(&mine_dir(&app)?, &key)
 }
 
+/// PC: save a file the person asked for (a backup or an export) into their Downloads folder, and return where
+/// it went. See files.rs. Phones save through the Android bridge (FileBridge.kt) instead.
+#[tauri::command(async)]
+fn save_file(app: tauri::AppHandle, name: String, data: String) -> Result<String, String> {
+    let dir = app.path().download_dir().map_err(|e| e.to_string())?;
+    files::save(&dir, &name, &data).map(|p| p.to_string_lossy().into_owned())
+}
+
+/// Show the file save_file last wrote, selected in File Explorer.
+#[tauri::command]
+fn show_saved() -> bool {
+    files::show_last()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default();
@@ -135,7 +150,9 @@ pub fn run() {
             save_state,
             storage_room,
             update_info,
-            update_start
+            update_start,
+            save_file,
+            show_saved
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
