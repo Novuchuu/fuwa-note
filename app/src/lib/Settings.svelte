@@ -1,13 +1,15 @@
 <script lang="ts">
   /*
    * Settings: Sync (Fuwa Focus's pairing: the PC shows a QR code, the phone scans it with its camera or types the
-   * 6 digits; after that they sync on the same Wi-Fi while the app is open), and light or dark.
+   * 6 digits; after that they sync on the same Wi-Fi while the app is open), light or dark, and Backup / Export
+   * as text (Backup.svelte).
    */
   import { onMount, onDestroy } from 'svelte';
   import { S, setLook, saveNow } from './store.svelte';
   import type { Look } from './types';
   import { canSync, onDesktopApp, syncForget, syncOffer, syncOfferCancel, syncPair, openCamera, updateInfo, updateStart, type PairOffer, type UpdateInfo } from './native';
   import { sync, refreshPeers, syncWith, newerVersion } from './syncRun.svelte';
+  import Backup from './Backup.svelte';
 
   let { onback }: { onback: () => void } = $props();
 
@@ -231,6 +233,8 @@
       {/each}
     </div>
   </section>
+
+  <Backup />
 
   {#if upd}
     <section class="card">

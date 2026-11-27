@@ -1,5 +1,16 @@
 # Changelog
 
+## Next (not released yet)
+
+- **Pinned lines.** The pin on the keyboard bar (or Ctrl+P on the PC) pins the line you're typing in, and so does swiping a
+  line to the right (again to unpin); it gets a small pin at its end. Swipe left on a page (Alt+→ or a sideways touchpad swipe on the PC) for the Pinned page:
+  every pinned line with its day. Tap one to open its day. Swipe right, or go back, to return.
+- **Backup.** Settings → Backup makes one file with every note, photo and video, to send or save. Restore a
+  backup… adds its notes back: anything missing (or deleted since) returns, and nothing here is wiped.
+- **Export as text.** Settings → Export as text gives every day's words as Markdown or plain text.
+- **Select all on the PC.** Ctrl+A after clicking beside the page, and Select all in the right-click menu, now
+  select the whole page too.
+
 ## 0.2.0 (26 November 2026)
 
 - **Select all selects the whole page.** Ctrl+A, or "Select all" in the phone's text menu, now selects every line

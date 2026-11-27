@@ -1,7 +1,7 @@
 <script lang="ts">
   /*
    * Fuwa Note: one page. The ✿ and the date at the top, today's notes under them. Hold the ✿ for past days
-   * (and ⚙ Settings from there). A new page starts at midnight.
+   * (and ⚙ Settings from there). A new page starts at midnight. Swipe left for the Pinned page (Pins.svelte).
    */
   import { onMount } from 'svelte';
   import '../app.css';
@@ -17,6 +17,9 @@
   import Lines from '$lib/Lines.svelte';
   import MediaBar from '$lib/MediaBar.svelte';
   import Menu from '$lib/Menu.svelte';
+  import Pins from '$lib/Pins.svelte';
+  import { swipe } from '$lib/swipe';
+  import { tick } from 'svelte';
   import Viewer from '$lib/Viewer.svelte';
   import WhatsNew from '$lib/WhatsNew.svelte';
   import { NEWS_VERSION } from '$lib/whatsNew';
@@ -27,6 +30,32 @@
   const past = $derived(day !== clock.today);
 
   let menu = $state(false);
+
+  /* The Pinned page: swipe left (Alt+→ on the PC). Picking a line there opens its day, scrolled to it. */
+  let pins = $state(false);
+  function openPins() {
+    if (menu || view || pins) return;
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    pins = true;
+  }
+  async function fromPin(d: string, id: string) {
+    pins = false;
+    picked = d === clock.today ? '' : d;
+    await tick();
+    const line = document.getElementById('ln-' + id)?.closest('.line') as HTMLElement | null;
+    if (!line) return;
+    line.scrollIntoView({ block: 'center' });
+    line.classList.remove('flash');
+    void line.offsetWidth;
+    line.classList.add('flash');
+    setTimeout(() => line.classList.remove('flash'), 1600);
+  }
+  function pageKey(e: KeyboardEvent) {
+    if (e.altKey && !e.ctrlKey && !e.metaKey && e.key === 'ArrowRight') {
+      e.preventDefault();
+      openPins();
+    }
+  }
   let newsClosed = $state(false);
 
   /*
@@ -130,8 +159,10 @@
   }
 </script>
 
+<svelte:window onkeydown={pageKey} />
+
 {#if storage.ready}
-  <main class="page">
+  <main class="page" use:swipe={{ left: openPins }}>
     <header>
       <Flower onhold={() => (menu = true)} />
       <span class="date">{longDay(day)}</span>
@@ -182,6 +213,10 @@
       }}
       onclose={() => (menu = false)}
     />
+  {/if}
+
+  {#if pins}
+    <Pins onpick={fromPin} onclose={() => (pins = false)} />
   {/if}
 
   {#if view}
@@ -241,6 +276,7 @@
     gap: 8px;
   }
   .page {
+    touch-action: pan-y;
     min-height: 100dvh;
     display: flex;
     flex-direction: column;

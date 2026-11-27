@@ -52,6 +52,18 @@ The designs are on the "One-page notes app – 6 designs" canvas (rows P1, M4/M5
   PC, minus the explaining); a link from a phone carries `&t=phone`. The page answers as host on phones too, refusing (`begin` → '')
   while it's mid-sync itself. Rust test `two_phones_pair_and_either_can_start_a_sync`.
 
+## Changed on 27 November 2026
+
+- **Pins** (`Line.pin`, `setPin`, `pinnedLines` in store; `Pins.svelte`; `swipe.ts`): the pin button on the keyboard
+  bar (MediaBar), Ctrl+P in a line, or swiping a line right (touch; `slide*` in Lines.svelte). The Pinned page has no button or dots on purpose: swipe left on the day page
+  (touch), a sideways touchpad swipe or Alt+→ on the PC. Onboarding should mention it. A device on an older version
+  drops `pin` when it rewrites a line, so update every device.
+- **Backup / Export as text** (`backup.ts`, `Backup.svelte`, two cards in Settings that open on tap). Files go out
+  through Fuwa Focus's file bridge: `FileBridge.kt` (share menu, or Downloads/Fuwa Note on Android 10+) and
+  `files.rs` / `save_file` (PC Downloads). Restoring only adds (see backup.ts). Not tried on a phone yet.
+- **Select all on the PC**: Ctrl+A with no line focused, and the right-click menu's Select all (detected as a line
+  becoming fully selected right after the context menu opened; PC only).
+
 ## Building, updating on this PC, releases (all the same as Fuwa Focus)
 
 - **`Install Fuwa Note.bat`** / **`Update desktop app.bat`** / ⚙ → Updates (PC only, when the project folder is

@@ -1,6 +1,7 @@
 <script lang="ts">
   /*
-   * While the keyboard is up, a slim bar sits on top of it: the camera, and Done. The camera takes a photo and
+   * While the keyboard is up, a slim bar sits on top of it: the camera, the pin (pins the line being typed in, so
+   * it shows on the Pinned page too; Ctrl+P on the PC), and Done. The camera takes a photo and
    * puts it on the line being typed in (on the PC, where there is no camera here, it opens the file picker).
    *
    * Where it goes: on a line with words, it's a small square at the end of the line; on an empty line, it's shown
@@ -14,7 +15,7 @@
    */
   import { tick, untrack } from 'svelte';
   import { editing, pinned } from './Lines.svelte';
-  import { S, addLine, addMedia } from './store.svelte';
+  import { S, addLine, addMedia, hasContent, setPin } from './store.svelte';
   import { fromFile } from './media.svelte';
   import { onPhone } from './native';
   import type { Media } from './types';
@@ -112,6 +113,13 @@
     }
   }
 
+  /* The line being typed in (null while it's still the empty one at the end). */
+  const cur = $derived(S.lines.find((l) => l.id === editing.id && !l.gone) ?? null);
+  const canPin = $derived(!!cur && hasContent(cur));
+  function pin() {
+    if (cur && canPin) setPin(cur.id, !cur.pin);
+  }
+
   function done() {
     (document.activeElement as HTMLElement | null)?.blur();
   }
@@ -123,6 +131,9 @@
   <div class="bar" style:bottom="{lift}px">
     <button type="button" class="icon" aria-label={phone ? 'Take a photo' : 'Add a photo'} disabled={busy} onpointerdown={keep} onclick={camera}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+    </button>
+    <button type="button" class="icon pin" class:on={!!cur?.pin} aria-label="Pin this line" aria-pressed={!!cur?.pin} disabled={!canPin} onpointerdown={keep} onclick={pin}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5" /><path d="M9 10.8V6h6v4.8l2.6 2.2c.6.5.3 1.5-.5 1.5H6.9c-.8 0-1.1-1-.5-1.5z" /><path d="M8 3h8" /></svg>
     </button>
     {#if msg}<span class="msg" role="status">{msg}</span>{:else}<span class="grow">{busy ? 'Adding…' : ''}</span>{/if}
     <button type="button" class="txt" onpointerdown={keep} onclick={done}>Done</button>
@@ -170,6 +181,20 @@
   }
   .icon:disabled {
     opacity: 0.6;
+  }
+  .pin {
+    background: none;
+    color: var(--accent);
+  }
+  .pin.on {
+    background: var(--accent-soft);
+    color: var(--accent-ink);
+  }
+  .pin.on svg path:nth-child(2) {
+    fill: currentColor;
+  }
+  .pin:disabled {
+    opacity: 0.35;
   }
   svg {
     width: 22px;

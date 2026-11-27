@@ -110,5 +110,7 @@ class MainActivity : TauriActivity() {
     webView.addJavascriptInterface(Launch.Bridge(this), "FuwaLaunch")
     // "Update" from a paired PC (UpdateInstaller.kt): hands a copied update to Android's installer.
     webView.addJavascriptInterface(UpdateInstaller.Bridge(this), "FuwaUpdate")
+    // Backups and exports (FileBridge.kt): the share menu, or a file in Downloads/Fuwa Note.
+    webView.addJavascriptInterface(FileBridge(this), "FuwaFiles")
   }
 }

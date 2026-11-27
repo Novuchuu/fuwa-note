@@ -20,6 +20,7 @@
   --rule: #d9d9e2;
   --dim: #2c2b3640;
   --tile: #e9eaee;
+  --mark: #6b5a9c;
   --display: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", Georgia, serif;
   --body: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Segoe UI", system-ui, sans-serif;
 }
@@ -38,6 +39,7 @@
   --rule: #3a3747;
   --dim: #00000066;
   --tile: #2a2834;
+  --mark: #c0b1f0;
 }
 
 html, body { height: 100%; margin: 0; }
@@ -80,3 +82,7 @@ button { cursor: pointer; }
 .ask .sub { font-family: var(--body); font-size: 13px; color: var(--ink-soft); }
 .ask .row { display: flex; gap: 8px; justify-content: center; }
 .ask .row .btn { flex: 1; }
+
+/* A line just opened from the Pinned page: a soft glow that fades. */
+.line.flash { animation: flash 1.6s ease-out; border-radius: 10px; }
+@keyframes flash { from { background: var(--accent-soft); } to { background: transparent; } }

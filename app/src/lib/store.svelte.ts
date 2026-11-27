@@ -56,6 +56,7 @@ export function cleanLine(v: unknown): Line | null {
     line.gone = true;
     return line;
   }
+  if (l.pin === true) line.pin = true;
   if (Array.isArray(l.m)) {
     const seen = new Set<string>();
     for (const raw of l.m.slice(0, MAX_MEDIA)) {
@@ -265,6 +266,7 @@ export function removeLine(id: string): void {
   l.gone = true;
   l.x = '';
   l.m = [];
+  delete l.pin;
   l.ed = Date.now();
   save();
 }
@@ -297,9 +299,25 @@ export function joinUp(id: string): { into: string; caret: number } | null {
   prev.x = (prev.x + l.x).slice(0, MAX_TEXT);
   const keys = new Set(prev.m.map((m) => m.key));
   prev.m = [...prev.m, ...l.m.filter((m) => !keys.has(m.key))].slice(0, MAX_MEDIA);
+  if (l.pin) prev.pin = true;
   prev.ed = Date.now();
   removeLine(id);
   return { into: prev.id, caret };
+}
+
+/** Pin or unpin a line (an empty line can't be pinned). */
+export function setPin(id: string, on: boolean): void {
+  const l = find(id);
+  if (!l || !!l.pin === on || (on && !hasContent(l))) return;
+  if (on) l.pin = true;
+  else delete l.pin;
+  l.ed = Date.now();
+  save();
+}
+
+/** Every pinned line, newest day first, in page order within a day. */
+export function pinnedLines(lines: Line[] = S.lines): Line[] {
+  return lines.filter((l) => l.pin && hasContent(l)).sort((a, b) => (a.day !== b.day ? (a.day < b.day ? 1 : -1) : byOrder(a, b)));
 }
 
 export function addMedia(id: string, m: Media): boolean {

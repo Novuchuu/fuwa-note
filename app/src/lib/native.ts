@@ -293,3 +293,73 @@ export function appDrawn(): void {
     /* an older shell: its opening screen goes by itself */
   }
 }
+
+/* ---------- handing a file to the person: backups and exports (from Fuwa Focus) ---------- */
+
+/** The Android file bridge (gen/android/.../FileBridge.kt), when the app runs on a phone. */
+type Bridge = { send(name: string, text: string): boolean; save(name: string, text: string): boolean; canSave(): boolean };
+const bridge = (): Bridge | null => {
+  const b = (globalThis as unknown as { FuwaFiles?: Bridge }).FuwaFiles;
+  return b && typeof b.send === 'function' ? b : null;
+};
+
+/**
+ * What this device can do with a finished file:
+ * send   open the phone's share menu (Android app)
+ * save   put it in Downloads (Android 10+, the desktop app) or download it (a browser)
+ */
+export function fileWays(): { send: boolean; save: boolean } {
+  const b = bridge();
+  if (b) {
+    let save = false;
+    try {
+      save = b.canSave();
+    } catch {
+      /* older bridge */
+    }
+    return { send: true, save };
+  }
+  return { send: false, save: true };
+}
+
+/** Phone: open the share menu with the file. */
+export function sendFile(name: string, text: string): boolean {
+  try {
+    return bridge()?.send(name, text) ?? false;
+  } catch {
+    return false;
+  }
+}
+
+/** Save the file where this device keeps downloads. Resolves to where it went, or null if it couldn't. */
+export async function saveFile(name: string, text: string): Promise<string | null> {
+  const b = bridge();
+  try {
+    if (b) return b.save(name, text) ? 'Downloads/Fuwa Note' : null;
+    if (onDesktopApp()) return await invoke<string>('save_file', { name, data: text });
+  } catch {
+    return null;
+  }
+  /* A plain browser: an ordinary download. */
+  try {
+    const url = URL.createObjectURL(new Blob([text], { type: 'application/octet-stream' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    return 'your downloads';
+  } catch {
+    return null;
+  }
+}
+
+/** Desktop app: show the file just saved, selected in File Explorer. */
+export async function showSaved(): Promise<void> {
+  if (!onDesktopApp()) return;
+  try {
+    await invoke('show_saved');
+  } catch {
+    /* nothing to show */
+  }
+}

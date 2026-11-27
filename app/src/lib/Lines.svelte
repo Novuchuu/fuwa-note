@@ -14,13 +14,17 @@
    *   once something is typed. It already has the id it will get, so the same textarea stays on screen and the
    *   keyboard never loses its place.
    * - A line left empty (no words, no photos) is tidied away when the caret leaves it.
-   * - Select all (Ctrl+A, or "Select all" in the phone's text menu: MainActivity.kt passes it here) selects the
-   *   whole page, not just one line; holding a word still selects inside its line as usual. See selectWhole().
+   * - Swiping a line to the right pins or unpins it (touch only; see linePin). Swiping left anywhere on the page
+   *   still opens the Pinned page (+page.svelte), so the two never clash.
+   * - Select all (Ctrl+A, the PC's right-click "Select all", or "Select all" in the phone's text menu:
+   *   MainActivity.kt passes it here) selects the whole page, not just one line; holding a word still selects
+   *   inside its line as usual. See selectWhole().
    */
   import { tick, onMount } from 'svelte';
   import type { Line, Media } from './types';
-  import { S, linesOn, hasContent, addLine, setText, splitLine, joinUp, removeLine, newId } from './store.svelte';
+  import { S, linesOn, hasContent, addLine, setText, splitLine, joinUp, removeLine, newId, setPin } from './store.svelte';
   import Pic from './Pic.svelte';
+  import { onPhone } from './native';
 
   let { day, onopen }: { day: string; onopen: (line: Line, m: Media) => void } = $props();
 
@@ -118,6 +122,11 @@
         e.preventDefault();
         void selectWhole();
       }
+    } else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'p') {
+      /* Pin or unpin this line (and never the print window). */
+      e.preventDefault();
+      const l = page.find((x) => x.id === id);
+      if (l) setPin(id, !l.pin);
     } else if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       enter(id, el);
@@ -175,7 +184,46 @@
     editing.empty = !l || l.x.trim() === '';
   });
 
-  /* ---------- select all: the whole page ---------- */
+  /* ---------- swipe a line right: pin or unpin it ---------- */
+
+  /*
+   * A finger moving clearly sideways to the right over a line drags it along a little, showing the pin; let go
+   * past PIN_AT and the line is pinned (or unpinned). Up-and-down moves are left to scrolling, and a left move is
+   * left to the page (the Pinned page).
+   */
+  const PIN_AT = 64;
+  let slide = $state<{ id: string; dx: number } | null>(null);
+  let touch: { id: string; x: number; y: number; p: number; way: '' | 'side' | 'no' } | null = null;
+  function slideDown(id: string, e: PointerEvent) {
+    if (e.pointerType !== 'touch' || !e.isPrimary || whole || isGhost(id)) return;
+    touch = { id, x: e.clientX, y: e.clientY, p: e.pointerId, way: '' };
+  }
+  function slideMove(e: PointerEvent) {
+    if (!touch || e.pointerId !== touch.p || touch.way === 'no') return;
+    const dx = e.clientX - touch.x;
+    const dy = e.clientY - touch.y;
+    if (!touch.way) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      touch.way = dx > 0 && Math.abs(dx) > Math.abs(dy) * 2 ? 'side' : 'no';
+      if (touch.way === 'no') return;
+    }
+    slide = { id: touch.id, dx: Math.max(0, Math.min(dx, PIN_AT * 1.4)) };
+  }
+  function slideUp(e: PointerEvent) {
+    if (!touch || e.pointerId !== touch.p) return;
+    const s = slide;
+    touch = null;
+    slide = null;
+    if (!s || s.dx < PIN_AT) return;
+    const l = page.find((x) => x.id === s.id);
+    if (l && hasContent(l)) setPin(l.id, !l.pin);
+  }
+  function slideCancel() {
+    touch = null;
+    slide = null;
+  }
+
+    /* ---------- select all: the whole page ---------- */
 
   /*
    * Each line is its own text box, and a selection can't cross from one to the next. So "Select all" shows the
@@ -215,7 +263,7 @@
       t.textContent = live[i]?.value ?? '';
       ta.replaceWith(t);
     });
-    for (const el of Array.from(copy.querySelectorAll('button, img, video'))) {
+    for (const el of Array.from(copy.querySelectorAll('button, img, video, svg'))) {
       el.setAttribute('contenteditable', 'false');
       el.setAttribute('tabindex', '-1');
     }
@@ -284,6 +332,24 @@
     }
   }
 
+  /*
+   * The PC's right-click menu has its own "Select all", which only knows the one text box. There's no event for
+   * it, so: right after that menu opened on a line (no click or key since), the whole line becoming selected
+   * means Select all was picked. Not on phones: holding a word opens the menu there too, and MainActivity.kt
+   * already passes the phone's Select all on.
+   */
+  let menuAt = 0;
+  function menuOpened() {
+    if (!onPhone()) menuAt = Date.now();
+  }
+  function selected(e: Event) {
+    const el = e.currentTarget as HTMLTextAreaElement;
+    if (!menuAt || Date.now() - menuAt > 60_000) return;
+    if (!el.value || el.selectionStart !== 0 || el.selectionEnd !== el.value.length) return;
+    menuAt = 0;
+    void selectWhole();
+  }
+
   /* The selection went (a tap somewhere): back to the lines, with the caret where the tap was. */
   onMount(() => {
     const changed = () => {
@@ -306,6 +372,20 @@
       leaveWhole(id ? { id, caret } : undefined);
     };
     document.addEventListener('selectionchange', changed);
+
+    /* Ctrl+A with no line being typed in (after a click beside the page, say): the page, not the whole window. */
+    const key = (e: KeyboardEvent) => {
+      menuAt = 0;
+      if (whole || e.defaultPrevented || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'a') return;
+      const a = document.activeElement as HTMLElement | null;
+      const free = !a || a === document.body || (!!linesEl?.closest('main')?.contains(a) && !a.matches('input, textarea, [contenteditable="true"]'));
+      if (!free || !page.some(hasContent)) return;
+      e.preventDefault();
+      void selectWhole();
+    };
+    const pressed = () => (menuAt = 0);
+    document.addEventListener('keydown', key);
+    document.addEventListener('pointerdown', pressed, true);
     /* "Select all" from the phone's text menu (MainActivity.kt): only for a line being typed in. */
     const w = window as unknown as { fuwaSelectAll?: () => boolean };
     w.fuwaSelectAll = () => {
@@ -315,12 +395,18 @@
     };
     return () => {
       document.removeEventListener('selectionchange', changed);
+      document.removeEventListener('keydown', key);
+      document.removeEventListener('pointerdown', pressed, true);
       delete w.fuwaSelectAll;
     };
   });
 
   /** Tapping the empty space below the lines: type at the end. */
   export function typeAtEnd() {
+    if (whole) {
+      whole = false;
+      allEl?.replaceChildren();
+    }
     const last = rows[rows.length - 1];
     if (last) focusLine(last.id);
   }
@@ -368,7 +454,23 @@
   {#each rows as l (l.id)}
     {@const big = l.m.filter((m) => m.big)}
     {@const small = l.m.filter((m) => !m.big)}
-    <div class="line" class:bare={big.length > 0 && !l.x}>
+    {@const sl = slide?.id === l.id ? slide.dx : 0}
+    <div
+      class="line"
+      role="group"
+      class:bare={big.length > 0 && !l.x}
+      class:sliding={sl > 0}
+      style:transform={sl ? `translateX(${sl * 0.6}px)` : null}
+      onpointerdown={(e) => slideDown(l.id, e)}
+      onpointermove={slideMove}
+      onpointerup={slideUp}
+      onpointercancel={slideCancel}
+    >
+      {#if sl}
+        <svg class="pinHint" class:ready={sl >= PIN_AT} viewBox="0 0 24 24" aria-hidden="true" style:opacity={Math.min(1, sl / PIN_AT)}
+          ><path d="M12 17v5" /><path d="M9 10.8V6h6v4.8l2.6 2.2c.6.5.3 1.5-.5 1.5H6.9c-.8 0-1.1-1-.5-1.5z" /><path d="M8 3h8" /></svg
+        >
+      {/if}
       {#each big as m (m.key)}
         <Pic {m} onopen={() => onopen(l, m)} />
       {/each}
@@ -387,11 +489,16 @@
           onbeforeinput={(e) => beforeinput(l.id, e)}
           onfocus={() => focused(l.id)}
           onblur={() => left(l.id)}
+          oncontextmenu={menuOpened}
+          onselect={selected}
           use:grow
         ></textarea>
         {#each small as m (m.key)}
           <Pic {m} onopen={() => onopen(l, m)} />
         {/each}
+        {#if l.pin}
+          <svg class="pinned" viewBox="0 0 24 24" role="img" aria-label="Pinned"><path d="M12 17v5" /><path d="M9 10.8V6h6v4.8l2.6 2.2c.6.5.3 1.5-.5 1.5H6.9c-.8 0-1.1-1-.5-1.5z" /><path d="M8 3h8" /></svg>
+        {/if}
       </div>
     </div>
   {/each}
@@ -404,9 +511,31 @@
     gap: 14px;
   }
   .line {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 10px;
+    touch-action: pan-y;
+    transition: transform 0.18s ease;
+  }
+  .line.sliding {
+    transition: none;
+  }
+  /* The pin that shows beside a line being swiped right; filled once letting go would pin it. */
+  .pinHint {
+    position: absolute;
+    left: -30px;
+    top: 4px;
+    width: 18px;
+    height: 22px;
+    fill: none;
+    stroke: var(--mark);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .pinHint.ready path:nth-child(2) {
+    fill: var(--mark);
   }
   /* A full-width picture with no words: its empty line stays out of sight until the caret goes into it. */
   .line.bare:not(:focus-within) .words {
@@ -458,6 +587,22 @@
     color: var(--ink);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+  }
+  .pinned {
+    align-self: flex-start;
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin-top: 7px;
+    fill: var(--mark);
+    stroke: var(--mark);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.7;
+  }
+  .lines :global(.pinned) {
+    pointer-events: none;
   }
   textarea::placeholder {
     color: var(--ink-soft);
