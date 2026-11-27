@@ -66,4 +66,38 @@ describe('select all', () => {
     flushSync();
     expect(linesOn(day)).toEqual([]);
   });
+
+  it('PC: Ctrl+A beside the page and the right-click Select all take the whole page', async () => {
+    const day = '2026-11-28';
+    S.lines = [];
+    const a = addLine(day, { text: 'one' });
+    addLine(day, { after: a, text: 'two' });
+    document.body.replaceChildren();
+    const main = document.createElement('main');
+    document.body.append(main);
+    mount(Lines, { target: main, props: { day, onopen: () => {} } });
+    flushSync();
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', ctrlKey: true, bubbles: true, cancelable: true }));
+    await tick();
+    flushSync();
+    expect(main.querySelector('.whole')).toBeTruthy();
+    (main.querySelector('.whole') as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    flushSync();
+    expect(main.querySelector('.whole')).toBeNull();
+
+    /* A whole line selected without the menu (dragging over it): stays a normal selection. */
+    const ta = main.querySelector('textarea') as HTMLTextAreaElement;
+    ta.focus();
+    ta.setSelectionRange(0, ta.value.length);
+    ta.dispatchEvent(new Event('select'));
+    flushSync();
+    expect(main.querySelector('.whole')).toBeNull();
+    /* Right after the right-click menu: that's its Select all. */
+    ta.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }));
+    ta.dispatchEvent(new Event('select'));
+    await tick();
+    flushSync();
+    expect(main.querySelector('.whole')).toBeTruthy();
+  });
 });

@@ -14,13 +14,15 @@
    *   once something is typed. It already has the id it will get, so the same textarea stays on screen and the
    *   keyboard never loses its place.
    * - A line left empty (no words, no photos) is tidied away when the caret leaves it.
-   * - Select all (Ctrl+A, or "Select all" in the phone's text menu: MainActivity.kt passes it here) selects the
-   *   whole page, not just one line; holding a word still selects inside its line as usual. See selectWhole().
+   * - Select all (Ctrl+A, the PC's right-click "Select all", or "Select all" in the phone's text menu:
+   *   MainActivity.kt passes it here) selects the whole page, not just one line; holding a word still selects
+   *   inside its line as usual. See selectWhole().
    */
   import { tick, onMount } from 'svelte';
   import type { Line, Media } from './types';
   import { S, linesOn, hasContent, addLine, setText, splitLine, joinUp, removeLine, newId } from './store.svelte';
   import Pic from './Pic.svelte';
+  import { onPhone } from './native';
 
   let { day, onopen }: { day: string; onopen: (line: Line, m: Media) => void } = $props();
 
@@ -284,6 +286,24 @@
     }
   }
 
+  /*
+   * The PC's right-click menu has its own "Select all", which only knows the one text box. There's no event for
+   * it, so: right after that menu opened on a line (no click or key since), the whole line becoming selected
+   * means Select all was picked. Not on phones: holding a word opens the menu there too, and MainActivity.kt
+   * already passes the phone's Select all on.
+   */
+  let menuAt = 0;
+  function menuOpened() {
+    if (!onPhone()) menuAt = Date.now();
+  }
+  function selected(e: Event) {
+    const el = e.currentTarget as HTMLTextAreaElement;
+    if (!menuAt || Date.now() - menuAt > 60_000) return;
+    if (!el.value || el.selectionStart !== 0 || el.selectionEnd !== el.value.length) return;
+    menuAt = 0;
+    void selectWhole();
+  }
+
   /* The selection went (a tap somewhere): back to the lines, with the caret where the tap was. */
   onMount(() => {
     const changed = () => {
@@ -306,6 +326,20 @@
       leaveWhole(id ? { id, caret } : undefined);
     };
     document.addEventListener('selectionchange', changed);
+
+    /* Ctrl+A with no line being typed in (after a click beside the page, say): the page, not the whole window. */
+    const key = (e: KeyboardEvent) => {
+      menuAt = 0;
+      if (whole || e.defaultPrevented || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'a') return;
+      const a = document.activeElement as HTMLElement | null;
+      const free = !a || a === document.body || (!!linesEl?.closest('main')?.contains(a) && !a.matches('input, textarea, [contenteditable="true"]'));
+      if (!free || !page.some(hasContent)) return;
+      e.preventDefault();
+      void selectWhole();
+    };
+    const pressed = () => (menuAt = 0);
+    document.addEventListener('keydown', key);
+    document.addEventListener('pointerdown', pressed, true);
     /* "Select all" from the phone's text menu (MainActivity.kt): only for a line being typed in. */
     const w = window as unknown as { fuwaSelectAll?: () => boolean };
     w.fuwaSelectAll = () => {
@@ -315,12 +349,18 @@
     };
     return () => {
       document.removeEventListener('selectionchange', changed);
+      document.removeEventListener('keydown', key);
+      document.removeEventListener('pointerdown', pressed, true);
       delete w.fuwaSelectAll;
     };
   });
 
   /** Tapping the empty space below the lines: type at the end. */
   export function typeAtEnd() {
+    if (whole) {
+      whole = false;
+      allEl?.replaceChildren();
+    }
     const last = rows[rows.length - 1];
     if (last) focusLine(last.id);
   }
@@ -387,6 +427,8 @@
           onbeforeinput={(e) => beforeinput(l.id, e)}
           onfocus={() => focused(l.id)}
           onblur={() => left(l.id)}
+          oncontextmenu={menuOpened}
+          onselect={selected}
           use:grow
         ></textarea>
         {#each small as m (m.key)}
