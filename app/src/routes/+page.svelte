@@ -162,7 +162,7 @@
 <svelte:window onkeydown={pageKey} />
 
 {#if storage.ready}
-  <main class="page" use:swipe={{ right: openPins }}>
+  <main class="page" inert={pins} use:swipe={{ right: openPins }}>
     <header>
       <Flower onhold={() => (menu = true)} />
       <span class="date">{longDay(day)}</span>
