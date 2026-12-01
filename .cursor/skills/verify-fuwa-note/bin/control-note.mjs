@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Drive Fuwa Note at http://localhost:1430 and wrap the checks the repo already has.
+ * Drive Fuwa Note at http://localhost:1460 and wrap the checks the repo already has.
  * This is not a test runner. `verify` runs `npm run verify` in app/ and `cargo test` in sibling fuwa-core.
  */
 import { spawn, execFileSync } from 'node:child_process';
@@ -25,8 +25,8 @@ const RUN_FILE = path.join(TMP, 'run.json');
 const FAIL_FILE = path.join(TMP, 'failed.json');
 const ENGINE_PID = path.join(TMP, 'engine.pid');
 const ENGINE_LOG = path.join(TMP, 'engine.log');
-const PAGE_URL = 'http://localhost:1430/';
-const PORT = 1430;
+const PAGE_URL = 'http://localhost:1460/';
+const PORT = 1460;
 const TITLE = 'Fuwa Note';
 
 function dailyDataDir() {
@@ -238,8 +238,9 @@ function copiesGone() {
   if (!lib.includes('scheme: "fuwanote"')) problems.push('pairing scheme is not fuwanote');
   if (!lib.includes('tcp_port: 47331') || !lib.includes('discovery_port: 47332')) problems.push('sync ports changed');
   if (!conf.includes('"identifier": "app.fuwanote"')) problems.push('identifier is not app.fuwanote');
-  if (!conf.includes('"devUrl": "http://localhost:1430"')) problems.push('committed devUrl is not http://localhost:1430');
-  if (!vite.includes('port: 1430')) problems.push('vite port is not 1430');
+  if (!conf.includes('"devUrl": "http://localhost:1460"')) problems.push('committed devUrl is not http://localhost:1460');
+  if (!vite.includes('port: 1460')) problems.push('vite port is not 1460');
+  if (!vite.includes('port: 1461')) problems.push('vite HMR port is not 1461');
   return problems;
 }
 
@@ -378,7 +379,7 @@ function doctor() {
   return send({ cmd: 'status' }, 10000).then((status) => {
     if (!status.ok) problems.push(status.error || 'status failed');
     if (status.title !== TITLE) problems.push(`document title is ${JSON.stringify(status.title)}, expected ${TITLE}`);
-    if (!status.url || !status.url.startsWith('http://localhost:1430')) problems.push(`page url is ${status.url}`);
+    if (!status.url || !status.url.startsWith('http://localhost:1460')) problems.push(`page url is ${status.url}`);
     report.title = status.title;
     report.pageUrl = status.url;
     report.stored = status.stored;
@@ -478,7 +479,7 @@ async function launch() {
     try { process.kill(engine.pid, 'SIGTERM'); } catch { /* already gone */ }
   }
   logLine({ cmd: 'launch', ok: false, error: 'timed out' });
-  fail('timed out waiting for Fuwa Note to become usable at http://localhost:1430', { log: tail(ENGINE_LOG) });
+  fail('timed out waiting for Fuwa Note to become usable at http://localhost:1460', { log: tail(ENGINE_LOG) });
 }
 
 async function cleanup() {
@@ -685,12 +686,12 @@ async function engine() {
     while (Date.now() < httpDeadline) {
       if (vite.exitCode != null) throw new Error('dev server exited before it accepted connections');
       try {
-        const res = await fetch('http://127.0.0.1:1430/');
+        const res = await fetch('http://127.0.0.1:1460/');
         if (res.ok) { up = true; break; }
       } catch { /* not up yet */ }
       await sleep(250);
     }
-    if (!up) throw new Error('timed out waiting for the dev server on 127.0.0.1:1430. Vite strictPort means this run will not switch ports.');
+    if (!up) throw new Error('timed out waiting for the dev server on 127.0.0.1:1460. Vite strictPort means this run will not switch ports.');
     const { chromium } = await import('playwright');
     const browserOpts = {
       headless: true,
@@ -731,7 +732,7 @@ async function engine() {
     }
     if ((await page.title()) !== TITLE) throw new Error(`document title is ${JSON.stringify(await page.title())}`);
     const here = new URL(page.url());
-    if (here.hostname !== 'localhost' || here.port !== '1430') throw new Error(`landed on ${page.url()} instead of ${PAGE_URL}`);
+    if (here.hostname !== 'localhost' || here.port !== '1460') throw new Error(`landed on ${page.url()} instead of ${PAGE_URL}`);
     if (pageErrors.length) throw new Error(`page error: ${pageErrors.join('; ')}`);
     assertDaily(dailyBefore, 'ready');
     const ready = 'Today is usable: the Note field is visible, What\'s new is not showing, and the isolated profile has saved news 0.3.2.';
@@ -763,7 +764,7 @@ async function engine() {
     };
     const assertHere = () => {
       const u = new URL(page.url());
-      if (u.hostname !== 'localhost' || u.port !== '1430') throw new Error(`page is ${page.url()}, expected ${PAGE_URL}`);
+      if (u.hostname !== 'localhost' || u.port !== '1460') throw new Error(`page is ${page.url()}, expected ${PAGE_URL}`);
     };
 
     let queue = Promise.resolve();
