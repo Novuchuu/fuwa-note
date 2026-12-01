@@ -1,8 +1,7 @@
 /**
  * "What's new", shown once on each device the first time the app opens after an update (WhatsNew.svelte), the same
  * way as in Fuwa Focus. Newest version first. Add an entry when a release has something worth knowing; keep each
- * to a title and one short sentence. Only the newest entry is shown, so 0.3.1 and 0.3.2 repeat 0.3.0's (they came out
- * the same day; most devices go straight from 0.2.0).
+ * to a title and one short sentence. Only the newest entry is shown. 0.3.2 is what changed after the released 0.3.1.
  */
 export interface NewsItem {
   icon: string;
@@ -15,10 +14,9 @@ export const NEWS: { v: string; items: NewsItem[] }[] = [
     v: '0.3.2',
     items: [
       { icon: '🏠', title: 'Widgets', text: "Today's page, Pinned and Quick write, for your home screen." },
-      { icon: '📌', title: 'Pin a line', text: 'Tap the pin, or swipe a line left. Swipe right to see them all.' },
-      { icon: '💾', title: 'Backup', text: 'Settings → Backup keeps every note and photo in one file.' },
-      { icon: '📝', title: 'Export as text', text: 'Settings → Export as text, as Markdown or plain text.' },
-      { icon: '🔔', title: 'Updates', text: 'A paired device with a newer Fuwa Note tells you, and can send it over.' }
+      { icon: '📌', title: 'Unpin', text: 'On the Pinned page, swipe a pin left to unpin it.' },
+      { icon: '📋', title: 'Select the pins', text: 'Select all on the Pinned page takes the pins, not the day underneath.' },
+      { icon: '💾', title: 'Shared saving', text: 'Saving and syncing now use the same shared code as the other Fuwa apps.' }
     ]
   },
   {
