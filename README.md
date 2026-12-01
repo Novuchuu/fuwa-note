@@ -26,7 +26,7 @@ Before building either app after a change: `cd app` then `npm run verify` (type 
 
 ## Ports and ids
 
-Note's dev server is http://localhost:1460 so Plan can keep http://localhost:1430. Cards has no bundle id yet, because that repository has no app. Dev and Hub do not sync. When `TAURI_DEV_HOST` is set, Note's HMR port is 1461.
+Note's dev server is http://localhost:1460 so Plan can keep http://localhost:1430. Dev and Hub do not sync. When `TAURI_DEV_HOST` is set, Note's HMR port is 1461.
 
 | App | Identifier | Dev URL | Sync TCP | Discovery |
 | --- | --- | --- | --- | --- |
@@ -35,7 +35,7 @@ Note's dev server is http://localhost:1460 so Plan can keep http://localhost:143
 | Dev | `app.fuwadev` | http://localhost:1440 | none | none |
 | Hub | `app.fuwahub` | http://localhost:1450 | none | none |
 | Note | `app.fuwanote` | http://localhost:1460 | 47331 | 47332 |
-| Cards | none yet | http://localhost:1470 | 47325 | 47326 |
+| Cards | `app.fuwacards` | http://localhost:1470 | 47325 | 47326 |
 
 ## What is in this folder
 
