@@ -19,10 +19,23 @@ You need what Fuwa Focus needs: Node.js, Rust, and Android Studio (for Java, the
 - **Phone:** double-click `build-apk.bat`. The APK lands in `apk\fuwa-note-latest.apk`. The first build makes Fuwa
   Note's own signing key in `signing\`: **back that folder up**, because every update must be signed with the same key.
 - **PC:** double-click `build-desktop.bat` for `Fuwa Note Setup.exe`.
-- **Trying the page in a browser:** `cd app`, `npm install`, `npm run dev`, then open http://localhost:1430
+- **Trying the page in a browser:** `cd app`, `npm install`, `npm run dev`, then open http://localhost:1460
   (no sync and no recent-photos row there; photos you add last until you reload).
 
 Before building either app after a change: `cd app` then `npm run verify` (type check, tests, build).
+
+## Ports and ids
+
+Note's dev server is http://localhost:1460 so Plan can keep http://localhost:1430. Cards has no bundle id yet, because that repository has no app. Dev and Hub do not sync. When `TAURI_DEV_HOST` is set, Note's HMR port is 1461.
+
+| App | Identifier | Dev URL | Sync TCP | Discovery |
+| --- | --- | --- | --- | --- |
+| Focus | `app.fuwafocus` | http://localhost:1420 | 47321 | 47322 |
+| Plan | `com.novuchuu.fuwaplan` | http://localhost:1430 | 47323 | 47324 |
+| Dev | `app.fuwadev` | http://localhost:1440 | none | none |
+| Hub | `app.fuwahub` | http://localhost:1450 | none | none |
+| Note | `app.fuwanote` | http://localhost:1460 | 47331 | 47332 |
+| Cards | none yet | http://localhost:1470 | 47325 | 47326 |
 
 ## What is in this folder
 

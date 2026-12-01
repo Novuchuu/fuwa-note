@@ -16,7 +16,7 @@ Today's page is one field per line. Typing in the empty field saves that line. A
 
 Preconditions:
 
-- `control-note.mjs doctor` is ok and the page is `http://localhost:1430/`.
+- `control-note.mjs doctor` is ok and the page is `http://localhost:1460/`.
 - The isolated data dir is the one doctor printed, not the daily data dir.
 - No line contains `Ferry at 9`.
 

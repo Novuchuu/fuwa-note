@@ -30,7 +30,7 @@ export default defineConfig(() => ({
   clearScreen: false,
   // 2. tauri expects a fixed port, fail if that port is not available
   server: {
-    port: 1430,
+    port: 1460,
     strictPort: true,
     host: host || "127.0.0.1",
     fs: { allow: ["..", "../../fuwa-core"] },
@@ -38,7 +38,7 @@ export default defineConfig(() => ({
       ? {
           protocol: "ws",
           host,
-          port: 1431,
+          port: 1461,
         }
       : undefined,
     watch: {

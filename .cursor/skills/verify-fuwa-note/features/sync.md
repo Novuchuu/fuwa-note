@@ -17,7 +17,7 @@ Two Fuwa Note apps on the same Wi-Fi pair with a code and then exchange notes. T
 
 Preconditions:
 
-- The installed app is running, so `canSync()` is true. The dev page at `http://localhost:1430/` is not that app.
+- The installed app is running, so `canSync()` is true. The dev page at `http://localhost:1460/` is not that app.
 
 On the dev page the journey stops in Settings. The note under Sync is "Sync works in the app on your phone and PC." There is no `Pair a phone` button. Do not report the page as paired.
 
