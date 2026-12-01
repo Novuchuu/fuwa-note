@@ -5,7 +5,6 @@ use tauri::Manager;
 
 mod files;
 mod sync;
-mod update;
 
 /// The shape of the synced notes (src/lib/sync.ts). Devices only sync when both sides use this number.
 pub const SYNC_FORMAT: u64 = 1;
@@ -34,16 +33,15 @@ fn storage_room(app: tauri::AppHandle) -> Option<u64> {
 }
 
 /// Whether this copy can update itself from the project folder on this PC, and whether there is anything new.
-/// See update.rs (the same as Fuwa Focus's Settings → Updates).
 #[tauri::command]
-fn update_info() -> update::UpdateInfo {
-    update::info()
+fn update_info() -> fuwa_core::update::UpdateInfo {
+    fuwa_core::update::info()
 }
 
 /// Open the updater window (tools/updater.ps1) and close the app so it can be replaced.
 #[tauri::command]
 fn update_start(app: tauri::AppHandle) -> bool {
-    let started = update::start();
+    let started = fuwa_core::update::start();
     if started {
         app.exit(0);
     }
@@ -147,6 +145,9 @@ mod tests {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     fuwa_core::configure(app_info());
+    fuwa_core::update::set_root(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().and_then(|p| p.parent()).expect("app/src-tauri"),
+    );
     let builder = tauri::Builder::default();
     // On the PC a second start brings the open window forward instead of opening a second copy (two copies
     // would overwrite each other's notes). Registered first, as the plugin asks.

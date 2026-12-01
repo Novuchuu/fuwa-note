@@ -106,7 +106,7 @@ impl p2p::Host for PageHost {
         let _ = self.0.emit("fuwanote-sync-done", json!({"id": id, "ok": ok, "files": files}));
     }
     fn phone_app(&self) -> Option<PathBuf> {
-        crate::update::phone_app()
+        fuwa_core::update::phone_app()
     }
 }
 
