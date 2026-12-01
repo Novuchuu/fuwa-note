@@ -8,7 +8,7 @@ export const inApp = (): boolean => typeof window !== 'undefined' && '__TAURI_IN
 export const onPhone = (): boolean => typeof navigator !== 'undefined' && /Android|iPhone|iPad/i.test(navigator.userAgent);
 export const onDesktopApp = (): boolean => inApp() && !onPhone();
 
-/* ---------- the saved notes, as a file (src-tauri/src/state.rs) ---------- */
+/* ---------- the saved notes, as a file (fuwa-core state) ---------- */
 
 /** The saved notes from the app's own data folder; null on a first start. Throws if the file can't be read. */
 export async function loadStateFile(): Promise<string | null> {
@@ -26,7 +26,7 @@ export async function saveStateFile(data: string): Promise<{ ok: boolean; room: 
   }
 }
 
-/* ---------- photos and videos (src-tauri/src/mine.rs) ---------- */
+/* ---------- photos and videos (fuwa-core mine) ---------- */
 
 export interface StoredFile {
   key: string;
@@ -61,7 +61,7 @@ export async function removeStoredFile(key: string): Promise<void> {
   if (inApp()) await invoke('mine_del', { key });
 }
 
-/* ---------- sync (src-tauri/src/p2p.rs and sync.rs, from Fuwa Focus) ---------- */
+/* ---------- sync (fuwa-core p2p, and sync.rs) ---------- */
 
 export interface SyncPeer {
   id: string;

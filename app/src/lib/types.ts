@@ -6,7 +6,7 @@
  * never removed outright: a deleted line stays as a small `gone` marker, so the deletion reaches other devices.
  */
 
-/** A photo or video on a line. The file itself is stored by mine.rs under `key`. */
+/** A photo or video on a line. The file itself is stored under `key` in the app's mine folder. */
 export interface Media {
   /** Media key of the file: "nte:" + id. */
   key: string;

@@ -17,20 +17,20 @@ The designs are on the "One-page notes app – 6 designs" canvas (rows P1, M4/M5
 
 - **Notes** (`app/src/lib/store.svelte.ts`, `types.ts`): one flat list of lines, each with its day ("2026-11-25"), an
   order number `o`, plain text `x`, photos/videos `m`, and `ed` (last change). A deleted line stays as a `gone` marker
-  so the deletion syncs. Saved as `state.json` in the app's data folder (`state.rs`, from Fuwa Focus: never
+  so the deletion syncs. Saved as `state.json` in the app's data folder (fuwa-core state: never
   half-written). Everything read from disk or another device goes through `sanitize()` / `cleanLines()`.
 - **Editing** (`Lines.svelte`): each line is a textarea. Enter splits at the caret, Backspace at the start joins the
   line above, pasted line breaks become lines. After the last line there's always an empty "ghost" line that already
   has its future id, so typing into it never moves the keyboard. Empty lines are tidied away when the caret leaves.
 - **Past days** (`Flower.svelte`, `Menu.svelte`): holding the ✿ for 0.6 s fills a ring, then the panel slides up.
-- **Photos** (`MediaBar.svelte`, `media.svelte.ts`, `mine.rs`):
+- **Photos** (`MediaBar.svelte`, `media.svelte.ts`, fuwa-core mine):
   - The bar only shows while the keyboard is up (the page is clearly shorter than its tallest at that width);
     putting the keyboard away also takes the caret out of the line. It has the camera and Done.
   - The rule: taken on a line with words → small square at its end; on an empty line → full width (`big`).
   - Photos are re-saved as WebP ≤ 2560 px. Videos (only from sync for now) get a still picture (first frame).
   - Files no line uses are deleted when the app opens (`clearUnused`).
   - The earlier row of recent photos (and its photo permission) was removed on 25 Nov 2026 at the user's request.
-- **Sync** (`sync.ts`, `syncRun.svelte.ts`, `p2p.rs`, `sync.rs`): Fuwa Focus's pairing and transport. Combining is
+- **Sync** (`sync.ts`, `syncRun.svelte.ts`, fuwa-core p2p, `sync.rs`): Fuwa Focus's pairing and transport. Combining is
   per line: the newest `ed` wins, a deletion wins a tie. The phone syncs on open, on coming back, every 3 minutes,
   and 20 s after a change; the PC answers. Anything typed during a sync is kept (the result is combined again with the
   notes as they are when it lands). Light/dark is never synced.
@@ -46,7 +46,7 @@ The designs are on the "One-page notes app – 6 designs" canvas (rows P1, M4/M5
   yet**: check that the Cut/Copy/Paste menu stays up after Select all.
 - **UI tests**: `src/uitests/*.uitest.ts` mount components in jsdom with Svelte's browser build
   (`vitest.ui.config.js`); `npm test` runs them after the unit tests.
-- **Sync on phones** (same change as Fuwa Focus 26 Nov): `sync::start` runs on phones too; `p2p.rs` hello/paired
+- **Sync on phones** (same change as Fuwa Focus 26 Nov): `sync::start` runs on phones too; p2p hello/paired
   messages carry `port` and `kind`; `Peer.kind`; a peer with port 0 is found by broadcast; `sync_set_name`
   (the phone's model) names a listening phone. Settings.svelte: phones get **Show a code** (same offer view as the
   PC, minus the explaining); a link from a phone carries `&t=phone`. The page answers as host on phones too, refusing (`begin` → '')

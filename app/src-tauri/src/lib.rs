@@ -1,37 +1,36 @@
-//! Fuwa Note's native side. Small on purpose: saving the notes file (state.rs), keeping photos and videos
-//! (mine.rs), saving a backup or an export to Downloads (files.rs), and syncing with a paired device over Wi-Fi (p2p.rs, sync.rs). The rest is the page (src/).
-//! state.rs, mine.rs, p2p.rs and sync.rs come from Fuwa Focus.
+//! Fuwa Note's native side. Saving, photos and Wi-Fi sync are the shared `fuwa-core` crate (next to this app).
+//! This file keeps the commands the page calls, including the home-screen widget summary.
 
 use tauri::Manager;
 
 mod files;
-mod mine;
-mod p2p;
-mod state;
 mod sync;
 mod update;
 
-/// The saved notes, read once at start. None on a first start. See state.rs.
+/// The shape of the synced notes (src/lib/sync.ts). Devices only sync when both sides use this number.
+pub const SYNC_FORMAT: u64 = 1;
+
+/// The saved notes, read once at start. None on a first start.
 #[tauri::command(async)]
 fn load_state(app: tauri::AppHandle) -> Result<Option<String>, String> {
     let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
-    state::read(&dir)
+    fuwa_core::state::read(&dir)
 }
 
-/// Save the notes. Runs off the main thread; state.rs makes sure a save is never half-written.
+/// Save the notes. Runs off the main thread. A save is never left half-written.
 /// Returns the space left on the device afterwards (bytes; None if unknown).
 #[tauri::command(async)]
 fn save_state(app: tauri::AppHandle, data: String) -> Result<Option<u64>, String> {
     let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
-    state::write(&dir, &data)?;
-    Ok(state::free_space(&dir))
+    fuwa_core::state::write(&dir, &data)?;
+    Ok(fuwa_core::state::free_space(&dir))
 }
 
 /// Space left on the device where the notes live (bytes; None if unknown).
 #[tauri::command(async)]
 fn storage_room(app: tauri::AppHandle) -> Option<u64> {
     let dir = app.path().app_data_dir().ok()?;
-    state::free_space(&dir)
+    fuwa_core::state::free_space(&dir)
 }
 
 /// Whether this copy can update itself from the project folder on this PC, and whether there is anything new.
@@ -66,21 +65,21 @@ fn save_widget(app: tauri::AppHandle, data: String) -> Result<(), String> {
     std::fs::rename(&tmp, dir.join("widget.json")).map_err(|e| e.to_string())
 }
 
-/// Where photos and videos are kept: `mine/` in the app's private data folder. See mine.rs.
+/// Where photos and videos are kept: `mine/` in the app's private data folder.
 fn mine_dir(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
-    Ok(app.path().app_data_dir().map_err(|e| e.to_string())?.join(mine::FOLDER))
+    Ok(app.path().app_data_dir().map_err(|e| e.to_string())?.join(fuwa_core::mine::FOLDER))
 }
 
 /// Every stored photo and video: media key, type and size.
 #[tauri::command(async)]
-fn mine_list(app: tauri::AppHandle) -> Result<Vec<mine::Entry>, String> {
-    mine::list(&mine_dir(&app)?)
+fn mine_list(app: tauri::AppHandle) -> Result<Vec<fuwa_core::mine::Entry>, String> {
+    fuwa_core::mine::list(&mine_dir(&app)?)
 }
 
 /// One stored file's bytes, sent as raw bytes (not a JSON list of numbers).
 #[tauri::command(async)]
 fn mine_get(app: tauri::AppHandle, key: String) -> Result<tauri::ipc::Response, String> {
-    mine::get(&mine_dir(&app)?, &key).map(tauri::ipc::Response::new)
+    fuwa_core::mine::get(&mine_dir(&app)?, &key).map(tauri::ipc::Response::new)
 }
 
 /// Store a file. The page sends the raw bytes as the body, with the media key and type in the
@@ -95,8 +94,8 @@ async fn mine_put(app: tauri::AppHandle, request: tauri::ipc::Request<'_>) -> Re
     let dir = mine_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || -> Result<Option<u64>, String> {
         let parent = dir.parent().unwrap_or(&dir).to_path_buf();
-        mine::put(&dir, &key, &kind, &bytes, state::free_space(&parent))?;
-        Ok(state::free_space(&parent))
+        fuwa_core::mine::put(&dir, &key, &kind, &bytes, fuwa_core::state::free_space(&parent))?;
+        Ok(fuwa_core::state::free_space(&parent))
     })
     .await
     .map_err(|e| e.to_string())?
@@ -105,7 +104,7 @@ async fn mine_put(app: tauri::AppHandle, request: tauri::ipc::Request<'_>) -> Re
 /// Delete a stored file for good.
 #[tauri::command(async)]
 fn mine_del(app: tauri::AppHandle, key: String) -> Result<(), String> {
-    mine::del(&mine_dir(&app)?, &key)
+    fuwa_core::mine::del(&mine_dir(&app)?, &key)
 }
 
 /// PC: save a file the person asked for (a backup or an export) into their Downloads folder, and return where
@@ -122,8 +121,32 @@ fn show_saved() -> bool {
     files::show_last()
 }
 
+fn app_info() -> fuwa_core::AppInfo {
+    fuwa_core::AppInfo {
+        scheme: "fuwanote",
+        slug: "fuwa-note",
+        version: env!("CARGO_PKG_VERSION"),
+        format: SYNC_FORMAT,
+        tcp_port: 47331,
+        discovery_port: 47332,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn sync_identity_is_unchanged() {
+        let info = super::app_info();
+        assert_eq!(
+            (info.scheme, info.slug, info.format, info.tcp_port, info.discovery_port),
+            ("fuwanote", "fuwa-note", 1, 47331, 47332)
+        );
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    fuwa_core::configure(app_info());
     let builder = tauri::Builder::default();
     // On the PC a second start brings the open window forward instead of opening a second copy (two copies
     // would overwrite each other's notes). Registered first, as the plugin asks.

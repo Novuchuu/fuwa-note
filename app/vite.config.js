@@ -13,6 +13,10 @@ const host = process.env.TAURI_DEV_HOST;
 export default defineConfig(() => ({
   plugins: [sveltekit()],
   define: { __APP_VERSION__: JSON.stringify(version) },
+  resolve: {
+    // fuwa-core (next to this app) uses these too: always this app's copy, so there is one Svelte and one Tauri.
+    dedupe: ["svelte", "@tauri-apps/api", "@tauri-apps/plugin-notification", "@tauri-apps/plugin-haptics", "@tauri-apps/plugin-clipboard-manager"],
+  },
 
   // `npm test` runs the files named *.test.ts with Vitest, in a simulated browser.
   test: {
@@ -29,6 +33,7 @@ export default defineConfig(() => ({
     port: 1430,
     strictPort: true,
     host: host || "127.0.0.1",
+    fs: { allow: ["..", "../../fuwa-core"] },
     hmr: host
       ? {
           protocol: "ws",

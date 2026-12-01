@@ -1,6 +1,6 @@
 /*
- * The notes, and everything that changes them. Saved as one file in the app's data folder (state.rs), or in
- * the browser's storage when running as a plain web page (`npm run dev`).
+ * The notes, and everything that changes them. Saved as one file in the app's data folder (fuwa-core state), or in
+ * the browser's storage when running as a plain web page (`npm run dev`). The file is fuwa-core's state store.
  *
  * Saving waits a moment (SAVE_WAIT) so a burst of typing is written once, and anything waiting is written at
  * once when the app is hidden or closed. Saved data and data from another device are untrusted: everything
@@ -157,7 +157,7 @@ export async function openStorage(): Promise<void> {
     try {
       Object.assign(S, sanitize(JSON.parse(text)));
     } catch {
-      /* unreadable: start empty rather than not at all (state.rs keeps the previous copy) */
+      /* unreadable: start empty rather than not at all (the file store keeps the previous copy) */
     }
   }
   storage.ready = true;

@@ -1,7 +1,7 @@
 /*
  * What the phone's home-screen widgets show (NoteWidgets.kt draws them). The widgets can't read the notes, so
  * the page writes this small summary after every change and when it goes to the background; the widgets only
- * read it. Photos aren't copied: each entry names the photo's file in mine/ (mine.rs), and the widget reads
+ * read it. Photos aren't copied: each entry names the photo's file in mine/, and the widget reads
  * that file itself, shrunk to the size it needs.
  */
 import type { Line, Look, Media } from './types';
@@ -18,7 +18,7 @@ export interface WidgetLine {
   x: string;
   /** Pinned. */
   p: boolean;
-  /** The first photo's stored name in mine/ (its media key in hex, as mine.rs names files), or ''. The widget
+  /** The first photo's stored name in mine/ (its media key in hex), or ''. The widget
    *  adds the extension. Videos give their still picture. */
   img: string;
   /** That photo was added on an empty line (shown big in the large widget). */
