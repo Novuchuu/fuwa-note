@@ -1,5 +1,5 @@
 /*
- * Running a sync, the same way Fuwa Focus does (networking in src-tauri/src/p2p.rs, combining in sync.ts).
+ * Running a sync, the same way Fuwa Focus does (networking in fuwa-core p2p, combining in sync.ts).
  *
  * The phone starts every sync: it gets the PC's notes, combines them with its own, sends the result, and both
  * save it. Then photos and videos each side is missing are copied across. The PC only answers (startSyncHost).

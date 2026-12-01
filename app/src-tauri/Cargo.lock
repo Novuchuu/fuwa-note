@@ -1290,8 +1290,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "fuwa-note"
-version = "0.3.1"
+name = "fuwa-core"
+version = "0.4.0"
 dependencies = [
  "getrandom 0.2.17",
  "libc",
@@ -1301,10 +1301,19 @@ dependencies = [
  "sha2 0.10.9",
  "snow",
  "spake2",
+ "windows",
+]
+
+[[package]]
+name = "fuwa-note"
+version = "0.3.2"
+dependencies = [
+ "fuwa-core",
+ "serde",
+ "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-single-instance",
- "windows",
 ]
 
 [[package]]

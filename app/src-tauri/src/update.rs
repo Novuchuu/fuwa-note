@@ -91,7 +91,7 @@ pub fn start() -> bool {
     cmd.spawn().is_ok()
 }
 
-/// The phone app this PC can hand to a paired phone ("Update", p2p.rs), the same as Fuwa Focus:
+/// The phone app this PC can hand to a paired phone ("Update", fuwa_core::p2p), the same as Fuwa Focus:
 /// `apk/fuwa-note-latest.apk` in the project folder, but only when build-apk.bat noted that it is this same version.
 pub fn phone_app() -> Option<PathBuf> {
     let apk = project_root()?.join("apk");

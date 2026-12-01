@@ -1,4 +1,4 @@
-//! The app's side of syncing over Wi-Fi (p2p.rs does the networking). The page drives it:
+//! The app's side of syncing over Wi-Fi (fuwa_core::p2p does the networking). The page drives it:
 //!
 //! On the PC, while "Pair a phone" is open or once a phone is paired, the PC listens. When a phone connects,
 //! the PC's page is asked by event and answers with `sync_reply`:
@@ -11,7 +11,7 @@
 //! the shared base), the page merges (sync.ts), `sync_send` sends the result, the page saves it, and
 //! `sync_finish` marks it as shared and swaps pictures and sounds.
 
-use crate::p2p;
+use fuwa_core::p2p;
 use serde_json::json;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -25,7 +25,7 @@ fn sync_dir(app: &AppHandle) -> Result<PathBuf, String> {
 }
 
 fn media_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(app.path().app_data_dir().map_err(|e| e.to_string())?.join(crate::mine::FOLDER))
+    Ok(app.path().app_data_dir().map_err(|e| e.to_string())?.join(fuwa_core::mine::FOLDER))
 }
 
 /// A phone's name, from the page (the phone's model), shown to the device it pairs or syncs with.
@@ -129,7 +129,7 @@ fn ensure_host(app: &AppHandle) -> Result<Arc<p2p::HostState>, String> {
     let keys = p2p::keys(&dir)?;
     let id = keys.id();
     let st = p2p::host_state(dir, media_dir(app)?, my_name());
-    let port = p2p::listen(st.clone(), Arc::new(PageHost(app.clone())), keys, p2p::TCP_PORT)?;
+    let port = p2p::listen(st.clone(), Arc::new(PageHost(app.clone())), keys, fuwa_core::app().tcp_port)?;
     let _ = p2p::answer_discovery(st.clone(), id, port);
     *h = Some(st.clone());
     Ok(st)
@@ -163,14 +163,14 @@ pub fn sync_offer_cancel() {
 pub struct Me {
     id: String,
     name: String,
-    /// This app's version and the shape of its synced data (p2p::SYNC_FORMAT).
+    /// This app's version and the shape of its synced data (lib.rs SYNC_FORMAT).
     version: &'static str,
     format: u64,
 }
 
 #[tauri::command(async)]
 pub fn sync_me(app: AppHandle) -> Result<Me, String> {
-    Ok(Me { id: p2p::keys(&sync_dir(&app)?)?.id(), name: my_name(), version: p2p::APP_VERSION, format: p2p::SYNC_FORMAT })
+    Ok(Me { id: p2p::keys(&sync_dir(&app)?)?.id(), name: my_name(), version: fuwa_core::app().version, format: fuwa_core::app().format })
 }
 
 #[tauri::command(async)]

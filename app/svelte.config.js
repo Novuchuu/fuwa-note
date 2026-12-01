@@ -12,6 +12,8 @@ const config = {
     adapter: adapter({
       fallback: "index.html",
     }),
+    // The shared Fuwa code lives next to this app (fuwa-core).
+    alias: { "@fuwa/core": "../../fuwa-core/src" },
     // Content Security Policy: the page may only load its own bundled files and talk to nothing on the
     // network. SvelteKit adds hashes for its own inline bootstrap script. Loosen a line here only when a
     // feature needs it.

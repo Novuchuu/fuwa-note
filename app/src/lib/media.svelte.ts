@@ -1,5 +1,5 @@
 /*
- * Photos and videos on lines. The files are kept by mine.rs (the app's own data folder); this side adds them,
+ * Photos and videos on lines. The files are kept in the app's own data folder; this side adds them,
  * shows them (as blob: addresses, loaded when first needed) and clears files no line uses any more.
  *
  * Adding: the camera (or, on the PC, the file picker) hands the page a file. Photos are re-saved as WebP no

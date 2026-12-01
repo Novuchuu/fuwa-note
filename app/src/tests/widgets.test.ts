@@ -28,7 +28,7 @@ describe('widget summary', () => {
     expect(s.pins.length + s.pinsMore).toBe(20);
   });
 
-  it('names photos the way mine.rs stores them, and video stills', () => {
+  it('names photos by the hex of the media key, and video stills', () => {
     const photo = { key: 'nte:ab', kind: 'image/webp', poster: '', w: 1, h: 1, dur: 0, big: true };
     expect(fileFor(photo)).toBe('6e74653a6162');
     expect(fileFor({ ...photo, kind: 'video/mp4', poster: 'nte:ab-p' })).toBe('6e74653a61622d70');
