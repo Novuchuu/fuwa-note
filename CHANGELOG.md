@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.2 (27 November 2026)
+## 0.3.2 (1 December 2026)
 
 - **Home-screen widgets** (Android). Three to pick from: **Today's page** (today's lines with their pins and
   photos; the biggest size shows big photos big), **Pinned** (your pinned lines with their days) and **Quick write**
@@ -10,6 +10,9 @@
   the empty part of the page still goes back.
 - **Select all on the Pinned page** (Ctrl+A or the right-click menu) now takes just the pins, not the day page
   under it.
+- **Saving and syncing** now use the same shared code as the other Fuwa apps. The sync format is still 1, so a
+  paired Note on 0.3.1 can keep syncing at the address it already has.
+- **Updating this PC** and building a release now follow the same steps as the other Fuwa apps.
 
 ## 0.3.1 (27 November 2026)
 
