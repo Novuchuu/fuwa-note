@@ -1,0 +1,4 @@
+{
+  "repositoryDependencies": ["github.com/Novuchuu/fuwa-core"],
+  "install": "[ -d ../fuwa-core ] || git clone https://github.com/Novuchuu/fuwa-core.git ../fuwa-core && npm ci --prefix ../fuwa-core && npm ci --prefix app && rustup toolchain install stable --profile minimal && sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev libxdo-dev build-essential pkg-config file"
+}
