@@ -19,24 +19,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # The default GITHUB_TOKEN is limited to this repository. These repos are on
-      # a personal account, so that token usually cannot read private Novuchuu/fuwa-core.
-      # This step records whether it can. When it cannot, the next step uses the
-      # Actions secret FUWA_CORE_TOKEN: a fine-grained PAT with Contents Read-only
-      # on Novuchuu/fuwa-core only (resource owner Novuchuu). No release secret
-      # and no signing key is used.
-      - name: Checkout fuwa-core with the default token
-        id: core_default
-        continue-on-error: true
-        uses: actions/checkout@v4
-        with:
-          repository: Novuchuu/fuwa-core
-          ref: main
-          path: fuwa-core
-          persist-credentials: false
-
-      - name: Require FUWA_CORE_TOKEN when the default token cannot read fuwa-core
-        if: steps.core_default.outcome != 'success'
+      # The default GITHUB_TOKEN cannot read private Novuchuu/fuwa-core. A pull
+      # request run on 2026-12-02 fetched with that token and GitHub answered
+      # "Repository not found". actions/checkout then retried for about half a
+      # minute, so this workflow does not try it. Add an Actions secret named
+      # FUWA_CORE_TOKEN: a fine-grained PAT, resource owner Novuchuu, repository
+      # access only Novuchuu/fuwa-core, permission Contents Read-only. No release
+      # secret and no signing key is used.
+      - name: Require FUWA_CORE_TOKEN
         env:
           FUWA_CORE_TOKEN: ${{ secrets.FUWA_CORE_TOKEN }}
         run: |
@@ -44,10 +34,8 @@ jobs:
             echo "::error::The default GITHUB_TOKEN cannot read private repo Novuchuu/fuwa-core. Add an Actions secret named FUWA_CORE_TOKEN: a fine-grained PAT, resource owner Novuchuu, repository access only Novuchuu/fuwa-core, permission Contents Read-only."
             exit 1
           fi
-          rm -rf fuwa-core
 
-      - name: Checkout fuwa-core with FUWA_CORE_TOKEN
-        if: steps.core_default.outcome != 'success'
+      - name: Checkout fuwa-core
         uses: actions/checkout@v4
         with:
           repository: Novuchuu/fuwa-core
