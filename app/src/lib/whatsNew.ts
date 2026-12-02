@@ -1,7 +1,7 @@
 /**
  * "What's new", shown once on each device the first time the app opens after an update (WhatsNew.svelte), the same
  * way as in Fuwa Focus. Newest version first. Add an entry when a release has something worth knowing; keep each
- * to a title and one short sentence. Only the newest entry is shown. 0.3.2 is what changed after the released 0.3.1.
+ * to a title and one short sentence. Only the newest entry is shown.
  */
 export interface NewsItem {
   icon: string;
@@ -10,6 +10,12 @@ export interface NewsItem {
 }
 
 export const NEWS: { v: string; items: NewsItem[] }[] = [
+  {
+    v: '0.3.3',
+    items: [
+      { icon: '🩹', title: 'Opens again', text: 'Fuwa Note no longer closes the moment it launches on Android.' }
+    ]
+  },
   {
     v: '0.3.2',
     items: [
