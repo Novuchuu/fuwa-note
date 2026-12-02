@@ -1,0 +1,111 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # The default GITHUB_TOKEN is limited to this repository. These repos are on
+      # a personal account, so that token usually cannot read private Novuchuu/fuwa-core.
+      # This step records whether it can. When it cannot, the next step uses the
+      # Actions secret FUWA_CORE_TOKEN: a fine-grained PAT with Contents Read-only
+      # on Novuchuu/fuwa-core only (resource owner Novuchuu). No release secret
+      # and no signing key is used.
+      - name: Checkout fuwa-core with the default token
+        id: core_default
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          repository: Novuchuu/fuwa-core
+          ref: main
+          path: fuwa-core
+          persist-credentials: false
+
+      - name: Require FUWA_CORE_TOKEN when the default token cannot read fuwa-core
+        if: steps.core_default.outcome != 'success'
+        env:
+          FUWA_CORE_TOKEN: ${{ secrets.FUWA_CORE_TOKEN }}
+        run: |
+          if [ -z "${FUWA_CORE_TOKEN}" ]; then
+            echo "::error::The default GITHUB_TOKEN cannot read private repo Novuchuu/fuwa-core. Add an Actions secret named FUWA_CORE_TOKEN: a fine-grained PAT, resource owner Novuchuu, repository access only Novuchuu/fuwa-core, permission Contents Read-only."
+            exit 1
+          fi
+          rm -rf fuwa-core
+
+      - name: Checkout fuwa-core with FUWA_CORE_TOKEN
+        if: steps.core_default.outcome != 'success'
+        uses: actions/checkout@v4
+        with:
+          repository: Novuchuu/fuwa-core
+          ref: main
+          path: fuwa-core
+          token: ${{ secrets.FUWA_CORE_TOKEN }}
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            app/package-lock.json
+            fuwa-core/package-lock.json
+
+      # actions/checkout only accepts a path inside this workspace. From app/,
+      # @fuwa/core is ../../fuwa-core/src. From app/src-tauri, the crate is
+      # ../../../fuwa-core/rust. Both are the directory next to this repo.
+      - name: Move fuwa-core next to this repo
+        run: |
+          rm -rf ../fuwa-core
+          mv fuwa-core ../fuwa-core
+          test -f ../fuwa-core/package.json
+          test -f ../fuwa-core/rust/Cargo.toml
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri
+
+      - name: Install Tauri Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libssl-dev \
+            libxdo-dev \
+            build-essential \
+            pkg-config \
+            file
+
+      - name: Install npm dependencies
+        run: |
+          npm ci --prefix ../fuwa-core
+          npm ci --prefix app
+
+      - name: Verify
+        working-directory: app
+        run: npm run verify
+
+      - name: Cargo check
+        working-directory: app/src-tauri
+        run: cargo +stable check
