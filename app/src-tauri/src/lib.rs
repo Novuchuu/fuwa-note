@@ -145,9 +145,12 @@ mod tests {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     fuwa_core::configure(app_info());
-    fuwa_core::update::set_root(
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().and_then(|p| p.parent()).expect("app/src-tauri"),
-    );
+    // The project folder is only on the PC that has the source. A phone's copy was built on Windows, so the
+    // baked-in path uses `\`, which is not a folder separator here. Expecting a parent used to abort before
+    // the window opened. The reason is printed and updating from source stays off.
+    if let Err(e) = fuwa_core::update::set_root_from_manifest(env!("CARGO_MANIFEST_DIR")) {
+        eprintln!("Fuwa Note: {e}");
+    }
     let builder = tauri::Builder::default();
     // On the PC a second start brings the open window forward instead of opening a second copy (two copies
     // would overwrite each other's notes). Registered first, as the plugin asks.

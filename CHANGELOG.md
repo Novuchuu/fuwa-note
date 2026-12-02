@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3 (2 December 2026)
+
+- Fixed: the app opens again on Android. 0.3.2 closed itself the moment it was launched.
+
 ## 0.3.2 (1 December 2026)
 
 - **Home-screen widgets** (Android). Three to pick from: **Today's page** (today's lines with their pins and
