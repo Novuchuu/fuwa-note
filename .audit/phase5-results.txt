@@ -1,6 +1,0 @@
-fuwa-core cargo test: 22 passed, 0 failed. Includes p2p::tests::same_format_pairs_on_localhost_and_a_different_format_exchanges_nothing and p2p::tests::versions_are_noted_and_a_different_format_is_refused. Log /tmp/core-cargo-test.log
-note cargo check: Finished dev profile in 53.40s, exit 0. Log /tmp/note-cargo-check.log
-note cargo test: files::tests::names and files::tests::never_overwrites passed. Log /tmp/note-cargo-test.log
-npm run verify before median 10.145s (10.035 to 11.705), after median 9.915s (9.379 to 10.322). All exit 0. 30 unit tests and 5 ui tests both sides.
-live: Ferry at 9 and media key nte:y8gv41s33 kind image/webp present before and after reload. naturalWidth 8 before, 0 after. dailyUntouched true. No phone attached.
-tauri.conf.json identifier app.fuwanote and devUrl http://localhost:1430 have no diff.
