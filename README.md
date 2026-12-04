@@ -18,7 +18,7 @@ You need what Fuwa Focus needs: Node.js, Rust, and Android Studio (for Java, the
 
 - **Phone:** double-click `build-apk.bat`. The APK lands in `apk\fuwa-note-latest.apk`. The first build makes Fuwa
   Note's own signing key in `signing\`: **back that folder up**, because every update must be signed with the same key.
-- **PC:** double-click `build-desktop.bat` for `Fuwa Note Setup.exe`.
+- **PC:** double-click `Install Fuwa Note.bat` to build and install it, or `Update desktop app.bat` after the code changes.
 - **Trying the page in a browser:** `cd app`, `npm install`, `npm run dev`, then open http://localhost:1460
   (no sync and no recent-photos row there; photos you add last until you reload).
 
@@ -39,8 +39,8 @@ Note's dev server is http://localhost:1460 so Plan can keep http://localhost:143
 
 ## What is in this folder
 
-    build-apk.bat        build and sign the Android APK into apk\
-    build-desktop.bat    build the Windows installer
-    HANDOFF.md           where things stand and what to try next
-    app\                 the app: src\ (the page, Svelte), src-tauri\ (Rust, and the Android project in gen\android)
-    signing\, apk\       made by build-apk.bat; never in git
+    build-apk.bat            build and sign the Android APK into apk\
+    Install Fuwa Note.bat    build and install the Windows app
+    Update desktop app.bat   rebuild and reinstall after code changes
+    app\                     the app: src\ (the page, Svelte), src-tauri\ (Rust, and the Android project in gen\android)
+    signing\, apk\           made by build-apk.bat; never in git
