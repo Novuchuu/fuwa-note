@@ -57,6 +57,12 @@ android {
     buildFeatures {
         buildConfig = true
     }
+    // Shared status-bar padding. Sibling fuwa-core, the same place as the crate.
+    sourceSets {
+        getByName("main") {
+            java.srcDir(file("../../../../../../fuwa-core/android/src/main/java"))
+        }
+    }
 }
 
 kotlin {

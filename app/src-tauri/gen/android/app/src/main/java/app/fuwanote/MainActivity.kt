@@ -11,6 +11,7 @@ import android.view.ActionMode
 import android.view.Menu
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
+import app.fuwa.core.padForSystemBars
 
 class MainActivity : TauriActivity() {
   // Sync: many phones drop broadcasts on the Wi-Fi unless an app asks for them. While the app is open it does,
@@ -93,6 +94,8 @@ class MainActivity : TauriActivity() {
     // The home-screen widgets' camera button hands its photo back here (WidgetLinks.kt).
     WidgetLinks.register(this)
     super.onCreate(savedInstanceState)
+    // Clear of the status bar, the gesture bar and the keyboard. The page colour stays this app's.
+    padForSystemBars()
     Launch.hold(this)
     // Opened from the PC's pairing QR code (PairLinks.kt), or from a home-screen widget (WidgetLinks.kt).
     PairLinks.take(intent)
