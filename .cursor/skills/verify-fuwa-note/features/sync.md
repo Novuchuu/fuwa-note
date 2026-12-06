@@ -1,6 +1,6 @@
 # Sync
 
-Two Fuwa Note apps on the same Wi-Fi pair with a code and then exchange notes. The PC shows `Pair a phone`. A phone shows `Pair a device`. Devices exchange notes only when both use sync format 1.
+Two Fuwa Note apps on the same Wi-Fi pair with a code and then exchange notes. In the installed app the Sync page shows `Show a code`. Sync format is 2. An older Note that does not send `compat` pauses until it updates. Two copies of this version sync, including when one side still has lines saved without a version vector.
 
 ## Sub-features
 
@@ -32,5 +32,5 @@ From `app/src-tauri` the manifest path is `../../../fuwa-core/rust/Cargo.toml`. 
 ## Gotchas
 
 - No phone is attached to this machine. Phone-to-PC pairing, the camera scan, and a reload of notes on a real device are not run. Record that gap. Do not substitute the dev page.
-- Note's format stays 1 (`SYNC_FORMAT` in `app/src-tauri/src/lib.rs`). The ports stay 47331 and 47332. The pairing scheme stays `fuwanote`. Changing any of those is a failed migration, not a verification tweak.
+- Note's format is 2 (`SYNC_FORMAT` in `app/src-tauri/src/lib.rs`). The ports stay 47331 and 47332. The pairing scheme stays `fuwanote`. Changing the ports or the scheme is a failed migration, not a verification tweak.
 - The fuwa-core test process sets its own `AppInfo` for the child device. It proves the shared sync code. It does not launch the Fuwa Note window.

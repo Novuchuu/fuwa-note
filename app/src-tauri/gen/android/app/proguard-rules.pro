@@ -1,3 +1,8 @@
+# Background sync and the page bridge. No notification channel.
+-keep class app.fuwa.core.BackgroundSync { *; }
+-keep class app.fuwa.core.BackgroundSync$Tick { *; }
+-keep class app.fuwanote.BackgroundBridge { *; }
+
 # Add project specific ProGuard rules here.
 # You can control the set of applied configuration files using the
 # proguardFiles setting in build.gradle.

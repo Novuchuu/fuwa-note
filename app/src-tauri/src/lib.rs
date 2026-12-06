@@ -6,8 +6,9 @@ use tauri::Manager;
 mod files;
 mod sync;
 
-/// The shape of the synced notes (src/lib/sync.ts). Devices only sync when both sides use this number.
-pub const SYNC_FORMAT: u64 = 1;
+/// The shape of the synced notes (src/lib/sync.ts). Bumped when lines keep a version vector (`_fuwa`).
+/// An older app does not send `compat`, so it pauses until it updates. Two copies of this app still sync.
+pub const SYNC_FORMAT: u64 = 2;
 
 /// The saved notes, read once at start. None on a first start.
 #[tauri::command(async)]
@@ -119,6 +120,46 @@ fn show_saved() -> bool {
     files::show_last()
 }
 
+/* ---------- local MCP (desktop, off until Settings turns it on, 127.0.0.1 only) ---------- */
+
+#[tauri::command]
+fn mcp_status() -> fuwa_core::mcp::Status {
+    fuwa_core::mcp::status()
+}
+#[tauri::command]
+fn mcp_set(patch: fuwa_core::mcp::Patch) -> Result<fuwa_core::mcp::Status, String> {
+    fuwa_core::mcp::apply(patch)
+}
+#[tauri::command]
+fn mcp_disable() -> fuwa_core::mcp::Status {
+    fuwa_core::mcp::disable()
+}
+#[tauri::command]
+fn mcp_log() -> Vec<fuwa_core::mcp::LogEntry> {
+    fuwa_core::mcp::log()
+}
+
+/* ---------- a Windows installer from a paired phone, or from GitHub Releases ---------- */
+/* The release public key is not set. Install paths refuse until one exists. No key is created here. */
+
+#[tauri::command(async)]
+fn update_fetch_release(app: tauri::AppHandle, version: String) -> Result<String, String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?.join("sync");
+    let path = fuwa_core::release::fetch(&dir, fuwa_core::release::FetchMode::Install { version })?;
+    Ok(path.to_string_lossy().into_owned())
+}
+#[tauri::command(async)]
+fn update_cache_release(app: tauri::AppHandle) -> Result<(), String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?.join("sync");
+    fuwa_core::release::fetch(&dir, fuwa_core::release::FetchMode::CacheThisVersion)?;
+    Ok(())
+}
+#[tauri::command]
+fn update_launch(app: tauri::AppHandle, path: String) -> Result<(), String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?.join("sync");
+    fuwa_core::release::launch(&dir, std::path::Path::new(&path))
+}
+
 fn app_info() -> fuwa_core::AppInfo {
     fuwa_core::AppInfo {
         scheme: "fuwanote",
@@ -137,7 +178,7 @@ mod tests {
         let info = super::app_info();
         assert_eq!(
             (info.scheme, info.slug, info.format, info.tcp_port, info.discovery_port),
-            ("fuwanote", "fuwa-note", 1, 47331, 47332)
+            ("fuwanote", "fuwa-note", 2, 47331, 47332)
         );
     }
 }
@@ -165,6 +206,9 @@ pub fn run() {
     builder
         // Listen for paired devices (only once one is paired; see sync.rs). Phones too, for phone-to-phone sync.
         .setup(|app| {
+            // Desktop only. The server stays off until Settings turns it on, and it binds to 127.0.0.1.
+            #[cfg(desktop)]
+            fuwa_core::mcp::start();
             sync::start(app.handle());
             Ok(())
         })
@@ -184,6 +228,25 @@ pub fn run() {
             sync::sync_finish,
             sync::sync_cancel,
             sync::sync_get_update,
+            sync::sync_revoke,
+            sync::sync_background,
+            sync::sync_set_background,
+            sync::sync_remember_direct,
+            sync::sync_pair_at,
+            sync::sync_away,
+            sync::sync_set_away,
+            sync::sync_away_collect,
+            sync::sync_away_publish,
+            sync::sync_after_pair,
+            sync::sync_take_wake,
+            sync::sync_get_pc_update,
+            mcp_status,
+            mcp_set,
+            mcp_disable,
+            mcp_log,
+            update_fetch_release,
+            update_cache_release,
+            update_launch,
             mine_list,
             mine_get,
             mine_put,

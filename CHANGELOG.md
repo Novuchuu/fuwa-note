@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0 (6 December 2026)
+
+- **Quiet sync.** Paired devices sync by themselves when they can see each other. There is no sync notification.
+- **Several devices.** A line keeps a version vector. A clock set to the wrong year cannot hide an edit it never saw, and a delete stays deleted. Notes saved by an older Fuwa Note still merge. An older app that has not been updated pauses until it updates, then both sync again.
+- **Sync page.** Undo a large sync, a short history that stays on this device, background sync (off until you turn it on), removing a lost device, a hotspot or USB address, and an away-from-home folder (off until you choose one). Nothing is uploaded.
+- **Background.** On Android, an inexact alarm about every 30 minutes, only on Wi-Fi, and only after the switch is on. No notification. On Windows, a logon task named `fuwa-syncd` is registered only after that switch is on. It leaves a wake mark and does not open a connection.
+- **Phone to PC.** A paired phone can offer this PC an update, and this PC can fetch a release. The install is refused until a release public key exists. No key is created or committed.
+- **Experimental MCP** on the desktop, off until Settings turns it on. It listens only on 127.0.0.1.
+- Sync format is 2.
+
 ## 0.3.4 (6 December 2026)
 
 - **Clear of the status bar** (Android). The page sits below the status bar and above the gesture bar, so the flower, the date and the lines are not tucked under them.

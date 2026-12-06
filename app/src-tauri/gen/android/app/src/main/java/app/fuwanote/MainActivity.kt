@@ -11,6 +11,8 @@ import android.view.ActionMode
 import android.view.Menu
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
+import android.webkit.JavascriptInterface
+import app.fuwa.core.BackgroundSync
 import app.fuwa.core.padForSystemBars
 
 class MainActivity : TauriActivity() {
@@ -124,5 +126,20 @@ class MainActivity : TauriActivity() {
     webView.addJavascriptInterface(UpdateInstaller.Bridge(this), "FuwaUpdate")
     // Backups and exports (FileBridge.kt): the share menu, or a file in Downloads/Fuwa Note.
     webView.addJavascriptInterface(FileBridge(this), "FuwaFiles")
+    // Background sync's alarm. The page reads due() on resume and clears it after a quiet sync.
+    webView.addJavascriptInterface(BackgroundBridge(this), "FuwaBackground")
+  }
+}
+
+/** The page and sync_set_background call this. The alarm itself posts no notification. */
+class BackgroundBridge(private val context: Context) {
+  @JavascriptInterface fun due(): Boolean = BackgroundSync.due(context)
+
+  @JavascriptInterface fun clearDue() {
+    BackgroundSync.clearDue(context)
+  }
+
+  @JavascriptInterface fun setEnabled(on: Boolean) {
+    BackgroundSync.setEnabled(context, on)
   }
 }

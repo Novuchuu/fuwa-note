@@ -47,6 +47,13 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_write" />
         </receiver>
 
+        <!-- Background sync. Off until Settings turns it on. No notification. -->
+        <receiver android:name="app.fuwa.core.BackgroundSync$Tick" android:exported="false">
+            <intent-filter>
+                <action android:name="app.fuwa.core.BACKGROUND_SYNC" />
+            </intent-filter>
+        </receiver>
+
         <provider
           android:name="androidx.core.content.FileProvider"
           android:authorities="${applicationId}.fileprovider"
