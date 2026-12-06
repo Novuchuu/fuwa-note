@@ -104,3 +104,10 @@ jobs:
       - name: Cargo test
         working-directory: app/src-tauri
         run: cargo +stable test
+
+      # The same desktop entry as build-all.bat (`npm run tauri build`). --no-bundle
+      # skips the installer. Tauri still has to pick the main binary, which fails
+      # when fuwa-syncd is a second bin and package.default-run is missing.
+      - name: Desktop build
+        working-directory: app
+        run: npm run tauri build -- --ci --no-bundle
