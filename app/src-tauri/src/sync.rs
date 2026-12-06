@@ -15,7 +15,6 @@ use fuwa_core::p2p;
 use serde_json::json;
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
@@ -158,9 +157,6 @@ fn ensure_host(app: &AppHandle) -> Result<Arc<p2p::HostState>, String> {
     Ok(st)
 }
 
-/// A background helper left `pairing/inbox/wake`. The page syncs once, then this returns false.
-static WOKE: AtomicBool = AtomicBool::new(false);
-
 /// Use the key already on this computer when this app has none, and share the trusted list.
 /// An existing `identity.key` is kept, so devices already paired with this app still match.
 fn adopt(app: &AppHandle) {
@@ -173,11 +169,6 @@ fn adopt(app: &AppHandle) {
     if let Ok(bytes) = std::fs::read(data.join("state.json")) {
         let _ = fuwa_core::share::register_bundle(&root, "fuwa-note", "Fuwa Note", &bytes);
     }
-    let wake = root.join("pairing").join("inbox").join("wake");
-    if wake.is_file() {
-        let _ = std::fs::remove_file(&wake);
-        WOKE.store(true, Ordering::Relaxed);
-    }
 }
 
 /// At start-up: share keys, then listen if a device is already paired. No socket until then.
@@ -187,12 +178,6 @@ pub fn start(app: &AppHandle) {
     if !p2p::peers(&dir).is_empty() {
         let _ = ensure_host(app);
     }
-}
-
-/// The page asks once after it is listening. True only for the launch that found a wake file.
-#[tauri::command]
-pub fn sync_take_wake() -> bool {
-    WOKE.swap(false, Ordering::Relaxed)
 }
 
 /// After a pairing: copy trusted devices both ways, and register this app's notes for a new phone.
@@ -390,8 +375,7 @@ pub fn sync_get_update(app: AppHandle, id: String) -> Result<String, String> {
     Ok(out.to_string_lossy().into_owned())
 }
 
-/// PC: copy a checked installer a paired phone saved. The signature is checked in fuwa-core.
-/// Until a release public key is set, this refuses. No key is created here.
+/// PC: copy a checked installer a paired phone saved. Core checks SHA256SUMS.txt and its .minisig.
 #[tauri::command(async)]
 pub fn sync_get_pc_update(app: AppHandle, id: String) -> Result<String, String> {
     let dir = sync_dir(&app)?;
@@ -426,44 +410,29 @@ pub fn sync_background() -> bool {
 pub fn sync_set_background(app: AppHandle, on: bool) -> Result<(), String> {
     let root = fuwa_core::shared_folder().ok_or("No home folder for sync settings.")?;
     fuwa_core::share::set_background(&root, on)?;
-    #[cfg(windows)]
-    windows_task(&root, on);
+    apply_startup();
     #[cfg(target_os = "android")]
     android_background(&app, on);
     let _ = app;
     Ok(())
 }
 
-/// Windows: a logon task named fuwa-syncd, only while background sync is on.
-/// It runs this app with `--fuwa-background`, which leaves a wake file and does not open a window or a socket.
-#[cfg(windows)]
-fn windows_task(root: &std::path::Path, on: bool) {
+/// Register `fuwa-syncd` beside this exe, or `"<app>" --fuwa-background` when that file is missing.
+/// Removes the entry when background sync is off. Off Windows this does not start a process.
+pub fn apply_startup() {
+    let Some(root) = fuwa_core::shared_folder() else { return };
     let Ok(exe) = std::env::current_exe() else { return };
-    let line = if on {
-        fuwa_core::share::windows_startup_line(root, &exe)
-    } else {
-        String::new()
-    };
-    if line.is_empty() {
-        let _ = std::process::Command::new("schtasks")
-            .args(["/Delete", "/TN", "fuwa-syncd", "/F"])
-            .status();
-        return;
-    }
-    let _ = std::process::Command::new("schtasks")
-        .args([
-            "/Create",
-            "/F",
-            "/SC",
-            "ONLOGON",
-            "/RL",
-            "LIMITED",
-            "/TN",
-            "fuwa-syncd",
-            "/TR",
-            &line,
-        ])
-        .status();
+    let _ = fuwa_core::syncd::apply_windows_startup(&root, &exe, fuwa_core::app().slug);
+}
+
+/// Notes the background helper wrote, so the Sync page can show them. Nothing from the notes themselves.
+#[tauri::command]
+pub fn sync_history(app: AppHandle) -> Vec<fuwa_core::syncd::Note> {
+    app.path()
+        .app_data_dir()
+        .ok()
+        .map(|dir| fuwa_core::syncd::read_history(&dir.join("sync")))
+        .unwrap_or_default()
 }
 
 /// Android: the page's bridge calls BackgroundSync.setEnabled. No notification.

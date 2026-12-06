@@ -1,6 +1,6 @@
 {
   "name": "fuwa-note",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "One soft page of notes a day.",
   "type": "module",
   "scripts": {
@@ -10,6 +10,8 @@
     "prepare": "svelte-kit sync || echo ''",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "tauri": "tauri",
+    "build:syncd": "node scripts/prepare-syncd.mjs && cargo build --release --bin fuwa-syncd --manifest-path src-tauri/Cargo.toml && node scripts/stage-syncd.mjs",
+    "desktop": "npm run build:syncd && tauri build",
     "test": "vitest run && vitest run --config vitest.ui.config.js",
     "verify": "npm run check && npm test && npm run build"
   },

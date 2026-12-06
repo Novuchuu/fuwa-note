@@ -1,12 +1,12 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Fuwa Note",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "identifier": "app.fuwanote",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1460",
-    "beforeBuildCommand": "npm run build",
+    "beforeBuildCommand": "npm run build:syncd && npm run build",
     "frontendDist": "../build"
   },
   "app": {
@@ -26,6 +26,7 @@
   },
   "bundle": {
     "active": true,
+    "externalBin": ["binaries/fuwa-syncd"],
     "targets": "all",
     "publisher": "Fuwa Note",
     "shortDescription": "One soft page of notes a day",

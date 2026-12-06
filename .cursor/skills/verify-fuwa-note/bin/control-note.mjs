@@ -571,20 +571,24 @@ async function verify() {
   const dailyBefore = fingerprint(DAILY);
   const plan = await runCmd('npm', ['run', 'verify'], APP, env);
   let cargo = { code: 1, ms: 0, error: '' };
+  let stage = { code: 1, ms: 0, error: '' };
   let check = { code: 1, ms: 0, error: '' };
   if (!rustcNewerThan184()) {
     const msg = 'fuwa-core uses Rust edition 2024, which needs rustc 1.85 or newer. Install stable with rustup and run control-note verify again. This command did not fall back to a different test runner.';
     cargo.error = msg;
+    stage.error = msg;
     check.error = msg;
   } else {
     cargo = await runCmd('cargo', ['+stable', 'test'], CORE_RUST, env);
+    stage = await runCmd('npm', ['run', 'build:syncd'], APP, env);
     check = await runCmd('cargo', ['+stable', 'check'], path.join(APP, 'src-tauri'), env);
   }
   const result = {
-    ok: plan.code === 0 && cargo.code === 0 && check.code === 0 && copies.length === 0,
+    ok: plan.code === 0 && cargo.code === 0 && stage.code === 0 && check.code === 0 && copies.length === 0,
     copiesGone: copies.length === 0,
     plan: { cmd: 'npm run verify', cwd: APP, exit: plan.code, seconds: Math.round(plan.ms / 10) / 100 },
     core: { cmd: 'cargo +stable test', cwd: CORE_RUST, exit: cargo.code, seconds: Math.round(cargo.ms / 10) / 100, error: cargo.error || undefined },
+    syncd: { cmd: 'npm run build:syncd', cwd: APP, exit: stage.code, seconds: Math.round(stage.ms / 10) / 100, error: stage.error || undefined },
     tauri: { cmd: 'cargo +stable check', cwd: path.join(APP, 'src-tauri'), exit: check.code, seconds: Math.round(check.ms / 10) / 100, error: check.error || undefined },
     node: process.version,
     dailyDataDir: DAILY,
@@ -726,7 +730,7 @@ async function engine() {
     await page.goto(PAGE_URL, { waitUntil: 'domcontentloaded', timeout: 180000 });
     await page.getByRole('textbox', { name: 'Note', exact: true }).waitFor({ state: 'visible', timeout: 30000 });
     // A fresh install marks this version's notes as seen before the sheet is drawn (+page.svelte).
-    await page.waitForFunction(() => (localStorage.getItem('fuwa-note') || '').includes('"news":"0.4.0"'), null, { timeout: 10000 });
+    await page.waitForFunction(() => (localStorage.getItem('fuwa-note') || '').includes('"news":"0.4.1"'), null, { timeout: 10000 });
     if (await page.getByRole('button', { name: 'Skip', exact: true }).count()) {
       throw new Error("What's new is still up on an empty profile. Launch does not dismiss it.");
     }
@@ -735,7 +739,7 @@ async function engine() {
     if (here.hostname !== 'localhost' || here.port !== '1460') throw new Error(`landed on ${page.url()} instead of ${PAGE_URL}`);
     if (pageErrors.length) throw new Error(`page error: ${pageErrors.join('; ')}`);
     assertDaily(dailyBefore, 'ready');
-    const ready = 'Today is usable: the Note field is visible, What\'s new is not showing, and the isolated profile has saved news 0.4.0.';
+    const ready = 'Today is usable: the Note field is visible, What\'s new is not showing, and the isolated profile has saved news 0.4.1.';
     const run = {
       pid: process.pid,
       vitePid: vite.pid,

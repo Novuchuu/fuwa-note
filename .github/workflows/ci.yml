@@ -94,6 +94,13 @@ jobs:
         working-directory: app
         run: npm run verify
 
-      - name: Cargo check
+      # Tauri's build script will not compile the app until binaries/fuwa-syncd-<triple>
+      # exists. `npm run tauri build` stages it via beforeBuildCommand. CI does not
+      # pack an installer, so this step does that staging before the crate is checked.
+      - name: Stage the background helper
+        working-directory: app
+        run: npm run build:syncd
+
+      - name: Cargo test
         working-directory: app/src-tauri
-        run: cargo +stable check
+        run: cargo +stable test
