@@ -11,6 +11,12 @@ export interface NewsItem {
 
 export const NEWS: { v: string; items: NewsItem[] }[] = [
   {
+    v: '0.3.4',
+    items: [
+      { icon: '📱', title: 'Clear of the status bar', text: 'On Android, the page sits below the status bar and above the gesture bar.' }
+    ]
+  },
+  {
     v: '0.3.3',
     items: [
       { icon: '🩹', title: 'Opens again', text: 'Fuwa Note no longer closes the moment it launches on Android.' }

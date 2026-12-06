@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.4 (6 December 2026)
+
+- **Clear of the status bar** (Android). The page sits below the status bar and above the gesture bar, so the flower, the date and the lines are not tucked under them.
+
 ## 0.3.3 (2 December 2026)
 
 - Fixed: the app opens again on Android. 0.3.2 closed itself the moment it was launched.
