@@ -3,7 +3,7 @@ import { widgetSummary, fileFor } from '$lib/widgets';
 import type { AppState, Line } from '$lib/types';
 
 const line = (id: string, day: string, o: number, x: string, more: Partial<Line> = {}): Line => ({ id, day, o, x, m: [], ed: 1, ...more });
-const state = (lines: Line[]): AppState => ({ v: 1, lines, look: 'dark', news: '', updLater: '', oldOk: '' });
+const state = (lines: Line[]): AppState => ({ v: 1, lines, look: 'dark', news: '', updLater: '', oldOk: '', clock: { v: {} }, device: '' });
 
 describe('widget summary', () => {
   it("carries today's lines in order, skipping empty and deleted ones", () => {

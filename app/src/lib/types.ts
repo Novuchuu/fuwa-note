@@ -3,8 +3,10 @@
  * when it was written). A day's page is its lines in order. Nothing else is saved but the light/dark choice.
  *
  * Every line carries `ed`, when it last changed (ms). Sync keeps the newest version of each line, so lines are
- * never removed outright: a deleted line stays as a small `gone` marker, so the deletion reaches other devices.
+ * never removed outright: a deleted line stays as a tombstone, so the deletion reaches other devices.
+ * `ed` is the wall time of the last stamp. The clock that orders stamps (`clock`, `device`) stays on this device.
  */
+import type { Clock, FuwaMeta } from '@fuwa/core/merge';
 
 /** A photo or video on a line. The file itself is stored under `key` in the app's mine folder. */
 export interface Media {
@@ -31,12 +33,16 @@ export interface Line {
   /** The words (plain text, one line). */
   x: string;
   m: Media[];
-  /** Last change, ms since 1970. */
+  /** Last change, ms since 1970. The wall time of the last stamp. Not what picks a winner. */
   ed: number;
+  /** Same wall time, under the name the shared merge reads. A tombstone may have only this, `id` and `_fuwa`. */
+  mod?: number;
   /** Pinned: shown on the Pinned page too (swipe left from a day). */
   pin?: true;
-  /** Deleted (kept so the deletion syncs). */
+  /** Deleted (kept so the deletion syncs). Set on a tombstone and on a line saved by an older Fuwa Note. */
   gone?: true;
+  /** Version vector for this line. Absent on a line saved before this, until it is migrated. */
+  _fuwa?: FuwaMeta;
 }
 
 export type Look = 'auto' | 'light' | 'dark';
@@ -52,4 +58,8 @@ export interface AppState {
    *  elsewhere answered "OK" ("name|version"). This device's own; never synced. */
   updLater: string;
   oldOk: string;
+  /** What this device has already seen. The next edit is ordered after it. Never synced. */
+  clock: Clock;
+  /** This device's id for version stamps. Never synced. */
+  device: string;
 }

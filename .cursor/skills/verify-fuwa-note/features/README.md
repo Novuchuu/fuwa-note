@@ -6,7 +6,7 @@ This directory is the maintained source for verifying what a person can do in Fu
 
 - Launch Note with `control-note.mjs launch` so the page is `http://localhost:1460/` and the profile is a new directory under `$TMPDIR/fuwa-note-verify/data`.
 - The daily data dir (`app.fuwanote`) must be unchanged. `control-note.mjs doctor` reports `dailyUntouched: true`.
-- A fresh profile does not show What's new. The page marks this version as seen before drawing the sheet, and launch waits until `fuwa-note` contains `"news":"0.3.2"`. Today's page then has one empty `Note` field and no photo.
+- A fresh profile does not show What's new. The page marks this version as seen before drawing the sheet, and launch waits until `fuwa-note` contains `"news":"0.4.0"`. Today's page then has one empty `Note` field and no photo.
 - Never drive an instance that was not started by this verification run. Port 1460 is exclusive. If it is taken, launch fails and leaves that process alone.
 
 ## Driving conventions

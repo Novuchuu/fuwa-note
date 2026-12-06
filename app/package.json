@@ -1,6 +1,6 @@
 {
   "name": "fuwa-note",
-  "version": "0.3.4",
+  "version": "0.4.0",
   "description": "One soft page of notes a day.",
   "type": "module",
   "scripts": {

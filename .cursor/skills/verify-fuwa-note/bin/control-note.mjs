@@ -234,7 +234,7 @@ function copiesGone() {
   const lib = fs.readFileSync(path.join(src, 'lib.rs'), 'utf8');
   const conf = fs.readFileSync(path.join(APP, 'src-tauri', 'tauri.conf.json'), 'utf8');
   const vite = fs.readFileSync(path.join(APP, 'vite.config.js'), 'utf8');
-  if (!lib.includes('pub const SYNC_FORMAT: u64 = 1;')) problems.push('SYNC_FORMAT is not 1');
+  if (!lib.includes('pub const SYNC_FORMAT: u64 = 2;')) problems.push('SYNC_FORMAT is not 2');
   if (!lib.includes('scheme: "fuwanote"')) problems.push('pairing scheme is not fuwanote');
   if (!lib.includes('tcp_port: 47331') || !lib.includes('discovery_port: 47332')) problems.push('sync ports changed');
   if (!conf.includes('"identifier": "app.fuwanote"')) problems.push('identifier is not app.fuwanote');
@@ -726,7 +726,7 @@ async function engine() {
     await page.goto(PAGE_URL, { waitUntil: 'domcontentloaded', timeout: 180000 });
     await page.getByRole('textbox', { name: 'Note', exact: true }).waitFor({ state: 'visible', timeout: 30000 });
     // A fresh install marks this version's notes as seen before the sheet is drawn (+page.svelte).
-    await page.waitForFunction(() => (localStorage.getItem('fuwa-note') || '').includes('"news":"0.3.2"'), null, { timeout: 10000 });
+    await page.waitForFunction(() => (localStorage.getItem('fuwa-note') || '').includes('"news":"0.4.0"'), null, { timeout: 10000 });
     if (await page.getByRole('button', { name: 'Skip', exact: true }).count()) {
       throw new Error("What's new is still up on an empty profile. Launch does not dismiss it.");
     }
@@ -735,7 +735,7 @@ async function engine() {
     if (here.hostname !== 'localhost' || here.port !== '1460') throw new Error(`landed on ${page.url()} instead of ${PAGE_URL}`);
     if (pageErrors.length) throw new Error(`page error: ${pageErrors.join('; ')}`);
     assertDaily(dailyBefore, 'ready');
-    const ready = 'Today is usable: the Note field is visible, What\'s new is not showing, and the isolated profile has saved news 0.3.2.';
+    const ready = 'Today is usable: the Note field is visible, What\'s new is not showing, and the isolated profile has saved news 0.4.0.';
     const run = {
       pid: process.pid,
       vitePid: vite.pid,

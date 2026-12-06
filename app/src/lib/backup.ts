@@ -11,7 +11,7 @@
  * is only kept if it's a real data: address of an image or video that one of its lines uses.
  */
 import type { Line } from './types';
-import { S, cleanLines, hasContent, linesOn, noteDays, save } from './store.svelte';
+import { S, cleanLines, hasContent, linesOn, noteDays, restoreLine, save } from './store.svelte';
 import { toDate } from './days';
 import { fileOf, putFile, retryMissing } from './media.svelte';
 
@@ -141,23 +141,8 @@ export function readBackup(text: string): Found | null {
  * that's here keeps the newer version. Returns how many lines came back or changed.
  */
 export async function restoreBackup(found: Found): Promise<number> {
-  const now = Date.now();
-  const byId = new Map(S.lines.map((l, i) => [l.id, i]));
   let n = 0;
-  for (const l of found.lines) {
-    const i = byId.get(l.id);
-    if (i === undefined) {
-      S.lines.push(l);
-      n++;
-    } else if (S.lines[i].gone) {
-      /* Deleted here: brought back as a fresh change, so the other devices get it back too. */
-      S.lines[i] = { ...l, ed: now };
-      n++;
-    } else if (l.ed > S.lines[i].ed) {
-      S.lines[i] = l;
-      n++;
-    }
-  }
+  for (const l of found.lines) if (restoreLine(l)) n++;
   if (n) save();
   for (const [key, blob] of found.media) {
     if (await fileOf(key, blob.type)) continue;

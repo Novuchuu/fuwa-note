@@ -11,6 +11,15 @@ export interface NewsItem {
 
 export const NEWS: { v: string; items: NewsItem[] }[] = [
   {
+    v: '0.4.0',
+    items: [
+      { icon: '🤝', title: 'Quiet sync', text: 'Paired devices sync by themselves. No notification, and nothing is uploaded.' },
+      { icon: '🌙', title: 'Background sync', text: 'Off until you turn it on. It stays on your own Wi-Fi, with no notification.' },
+      { icon: '🧳', title: 'Away from home', text: 'Optional, and off. An encrypted file in a folder you choose. Pictures still move directly.' },
+      { icon: '✎', title: 'Several devices', text: 'A wrong clock can no longer hide an edit. A delete stays deleted.' }
+    ]
+  },
+  {
     v: '0.3.4',
     items: [
       { icon: '📱', title: 'Clear of the status bar', text: 'On Android, the page sits below the status bar and above the gesture bar.' }

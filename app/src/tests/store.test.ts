@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { S, defaults, sanitize, linesOn, addLine, setText, splitLine, joinUp, removeLine, noteDays, addMedia, removeMedia, wanted, storage } from '$lib/store.svelte';
+import { isGone } from '@fuwa/core/merge';
 import type { Media } from '$lib/types';
 
 const DAY = '2026-11-25';
@@ -101,7 +102,8 @@ describe('editing a page', () => {
     addLine('2026-11-20', { text: 'old' });
     expect(noteDays()).toEqual([DAY, '2026-11-20']);
     removeLine(a);
-    expect(S.lines.find((l) => l.id === a)).toMatchObject({ gone: true, x: '' });
+    expect(isGone(S.lines.find((l) => l.id === a)! as never)).toBe(true);
+    expect(S.lines.find((l) => l.id === a)?.x ?? '').toBe('');
     expect(linesOn(DAY)).toHaveLength(0);
     expect(linesOn('2026-11-24')).toHaveLength(1);
     expect(noteDays()).toEqual(['2026-11-20']);
