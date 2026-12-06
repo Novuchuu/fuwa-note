@@ -4,6 +4,8 @@ version = "0.4.1"
 description = "One soft page of notes a day"
 authors = ["you"]
 edition = "2024"
+# Two binaries (the app and fuwa-syncd). Tauri bundles the one named here.
+default-run = "fuwa-note"
 
 [lib]
 # The `_lib` suffix keeps the lib name different from the bin name (needed on Windows, see cargo issue 8519).
