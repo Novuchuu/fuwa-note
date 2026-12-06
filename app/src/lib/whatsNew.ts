@@ -11,6 +11,19 @@ export interface NewsItem {
 
 export const NEWS: { v: string; items: NewsItem[] }[] = [
   {
+    v: '0.4.1',
+    items: [
+      { icon: '🤝', title: 'Quiet sync', text: 'Paired devices sync by themselves when they can see each other. No notification, and nothing is uploaded.' },
+      { icon: '✎', title: 'Several devices', text: 'A clock set wrong can no longer hide an edit, and a delete stays deleted.' },
+      { icon: '🌙', title: 'Background sync', text: 'Off until you turn it on. On a PC it can sync while Fuwa Note is closed, still with no notification.' },
+      { icon: '🧳', title: 'Away from home', text: 'Optional, and off. An encrypted file in a folder you choose. Pictures still move directly.' },
+      { icon: '📒', title: 'Sync page', text: 'A short history stays on this device. You can undo a large sync, and remove a lost device.' },
+      { icon: '📱', title: 'Clear of the status bar', text: 'On Android, the page sits below the status bar and above the gesture bar.' },
+      { icon: '🔒', title: 'Checked updates', text: 'An update from your phone, or a downloaded release, is checked before it is kept.' },
+      { icon: '🧪', title: 'On this computer', text: 'An optional local connection for tools here. It stays off, and it never leaves this computer.' }
+    ]
+  },
+  {
     v: '0.4.0',
     items: [
       { icon: '🤝', title: 'Quiet sync', text: 'Paired devices sync by themselves. No notification, and nothing is uploaded.' },

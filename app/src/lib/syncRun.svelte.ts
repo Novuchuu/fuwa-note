@@ -138,7 +138,7 @@ export function startAutoSync(): () => void {
   };
 }
 
-/** Answer devices that connect, and sync once if a background helper left a wake file. The file is already gone. */
+/** Answer devices that connect. Background sync is the helper's own pass, not a wake file. */
 export async function startSyncHost(): Promise<() => void> {
   const stop = await engine.startSyncHost();
   let stopDone = () => {};
@@ -150,8 +150,6 @@ export async function startSyncHost(): Promise<() => void> {
     stopDone = () => {
       un();
     };
-    const wake = await invoke<boolean>('sync_take_wake').catch(() => false);
-    if (wake) void syncAll();
   }
   return () => {
     stop();

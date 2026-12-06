@@ -38,7 +38,7 @@ npx --prefix .cursor/skills/verify-fuwa-note playwright install chromium ffmpeg
 
 Launch refuses when port 1460 is taken or when an engine from this skill is already running. It creates an empty directory at `$TMPDIR/fuwa-note-verify/data` (never the daily data dir), starts `npm run dev` in `app/` with `TAURI_DEV_HOST` unset, and opens Chrome on `http://localhost:1460/`. The dev server listens on `127.0.0.1:1460`. Chrome maps `localhost` to that address. The address bar is still `http://localhost:1460/`.
 
-Ready is not the port opening. Ready means the page title is `Fuwa Note`, the `Note` field is visible, What's new is not showing, and the isolated profile's `fuwa-note` storage contains `"news":"0.4.0"`. An empty profile writes that itself, before the sheet is drawn (`+page.svelte` marks a fresh install as already seen). That write is the empty-dir seed.
+Ready is not the port opening. Ready means the page title is `Fuwa Note`, the `Note` field is visible, What's new is not showing, and the isolated profile's `fuwa-note` storage contains `"news":"0.4.1"`. An empty profile writes that itself, before the sheet is drawn (`+page.svelte` marks a fresh install as already seen). That write is the empty-dir seed.
 
 Vite's own line `Local: http://127.0.0.1:1460/` is the server log. The launch command returns only after the page is usable. The engine log is `$TMPDIR/fuwa-note-verify/engine.log`.
 
@@ -132,7 +132,7 @@ That runs, in order:
 1. A read of the tree: `state.rs`, `mine.rs`, and `p2p.rs` are gone, `SYNC_FORMAT` is 2, the pairing scheme is `fuwanote`, the sync ports are 47331 and 47332, the identifier is `app.fuwanote`, the committed dev URL is still `http://localhost:1460`, and the HMR port is 1461.
 2. `npm run verify` in `app/` (`svelte-check`, `vitest run`, `vite build`)
 3. `cargo +stable test` in the sibling `fuwa-core/rust` (this is the localhost pairing run, including a format that does not match)
-4. `cargo +stable check` in `app/src-tauri`
+4. `npm run build:syncd` in `app/` (Tauri will not compile until `src-tauri/binaries/fuwa-syncd-<triple>` exists), then `cargo +stable check` in `app/src-tauri`
 
 Edition 2024 needs rustc 1.85 or newer (`rustup toolchain install stable`). If stable is older or missing, `verify` stops. It does not substitute another harness. Run `verify` with the dev server stopped so the production build is not racing the dev server. `baselines.md` records measured runs of `npm run verify`.
 

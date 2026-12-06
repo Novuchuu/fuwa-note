@@ -1,6 +1,6 @@
 [package]
 name = "fuwa-note"
-version = "0.4.0"
+version = "0.4.1"
 description = "One soft page of notes a day"
 authors = ["you"]
 edition = "2024"
@@ -9,6 +9,10 @@ edition = "2024"
 # The `_lib` suffix keeps the lib name different from the bin name (needed on Windows, see cargo issue 8519).
 name = "fuwa_note_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "fuwa-syncd"
+path = "src/bin/fuwa-syncd.rs"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -23,6 +27,12 @@ fuwa-core = { path = "../../../fuwa-core/rust" }
 # Computers only: one copy of the app at a time (a second start brings the open window forward).
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = "2"
+
+# The release-key test signs a checksum with a key that is not release.pub.
+[dev-dependencies]
+base64 = "0.22"
+blake2 = "0.10"
+ed25519-dalek = { version = "2", default-features = false, features = ["std"] }
 
 # Tuned for quick rebuilds, like Fuwa Focus. For a store release where size matters more than build time,
 # use `lto = true`, `codegen-units = 1` and `opt-level = "s"` instead.

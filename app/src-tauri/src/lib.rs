@@ -140,7 +140,8 @@ fn mcp_log() -> Vec<fuwa_core::mcp::LogEntry> {
 }
 
 /* ---------- a Windows installer from a paired phone, or from GitHub Releases ---------- */
-/* The release public key is not set. Install paths refuse until one exists. No key is created here. */
+/* `release.pub` is set in `run`, before any of these commands. Core fetches SHA256SUMS.txt.minisig
+ * and refuses a checksum signed by any other key. No secret is created here. */
 
 #[tauri::command(async)]
 fn update_fetch_release(app: tauri::AppHandle, version: String) -> Result<String, String> {
@@ -171,8 +172,29 @@ fn app_info() -> fuwa_core::AppInfo {
     }
 }
 
+/// One quiet pass for `--fuwa-background`, when `fuwa-syncd` is not beside the app. Same call as the helper.
+pub fn background_sync() -> i32 {
+    let info = app_info();
+    let slug = info.slug;
+    fuwa_core::configure(info);
+    fuwa_core::syncd::run(fuwa_core::syncd::SyncdConfig {
+        app_id: slug,
+        data_dir_resolver: note_data_dir,
+        lists: &["lines"],
+    })
+}
+
+fn note_data_dir() -> Option<std::path::PathBuf> {
+    fuwa_core::syncd::app_data_dir("app.fuwanote")
+}
+
+/// The public half of the release key. Embedded so the installed app does not need the file.
+const RELEASE_PUB: &str = include_str!("../release.pub");
+
 #[cfg(test)]
 mod tests {
+    use super::RELEASE_PUB;
+
     #[test]
     fn sync_identity_is_unchanged() {
         let info = super::app_info();
@@ -180,12 +202,72 @@ mod tests {
             (info.scheme, info.slug, info.format, info.tcp_port, info.discovery_port),
             ("fuwanote", "fuwa-note", 2, 47331, 47332)
         );
+        let helper = include_str!("bin/fuwa-syncd.rs");
+        assert!(helper.contains("scheme: \"fuwanote\""));
+        assert!(helper.contains("slug: \"fuwa-note\""));
+        assert!(helper.contains("format: 2"));
+        assert!(helper.contains("tcp_port: 47331"));
+        assert!(helper.contains("discovery_port: 47332"));
+        assert!(helper.contains("app.fuwanote"));
+        assert!(helper.contains("\"lines\""));
+        assert!(helper.contains("syncd::run"));
+    }
+
+    /// A minisign signature from a key that is not `release.pub`.
+    fn sign_with_other_key(sums: &str) -> String {
+        use base64::Engine;
+        use blake2::{Blake2b512, Digest};
+        use ed25519_dalek::Signer;
+        let signing = ed25519_dalek::SigningKey::from_bytes(&[9u8; 32]);
+        let keynum = [0x11u8; 8];
+        let body = Blake2b512::digest(sums.as_bytes()).to_vec();
+        let sig = signing.sign(&body);
+        let mut raw = Vec::new();
+        raw.extend_from_slice(b"ED");
+        raw.extend_from_slice(&keynum);
+        raw.extend_from_slice(&sig.to_bytes());
+        let trusted = "timestamp:1\tfile:SHA256SUMS.txt\thashed";
+        let mut comment = sig.to_bytes().to_vec();
+        comment.extend_from_slice(trusted.as_bytes());
+        let global = signing.sign(&comment);
+        let b64 = base64::engine::general_purpose::STANDARD;
+        format!(
+            "untrusted comment: signature from minisign secret key\n{}\ntrusted comment: {trusted}\n{}\n",
+            b64.encode(&raw),
+            b64.encode(global.to_bytes())
+        )
+    }
+
+    #[test]
+    fn a_checksum_signed_by_a_different_key_is_refused() {
+        fuwa_core::configure(super::app_info());
+        fuwa_core::release::set_pubkey(RELEASE_PUB).expect("release.pub");
+        let sums = "ab".repeat(32) + "  fuwa-note-9.9.9-setup.exe\n";
+        let sig = sign_with_other_key(&sums);
+        let dir = std::env::temp_dir().join(format!("fuwa-note-release-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let err = fuwa_core::release::accept_installer(
+            &dir,
+            "9.9.9",
+            &sums,
+            &sig,
+            &dir.join("installer.part"),
+            fuwa_core::release::VersionRule::NewerThanThisApp,
+        )
+        .expect_err("a checksum signed by another key must be refused");
+        assert!(err.contains("different key"), "{err}");
+        let _ = std::fs::remove_dir_all(&dir);
+        fuwa_core::release::clear_pubkey();
     }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     fuwa_core::configure(app_info());
+    // Before any install path. Phone-to-PC, Download release, and launching a saved installer
+    // all go through fuwa-core, which fetches SHA256SUMS.txt.minisig and checks it against this key.
+    fuwa_core::release::set_pubkey(RELEASE_PUB).expect("release.pub is Fuwa Note's minisign public key");
     // The project folder is only on the PC that has the source. A phone's copy was built on Windows, so the
     // baked-in path uses `\`, which is not a folder separator here. Expecting a parent used to abort before
     // the window opened. The reason is printed and updating from source stays off.
@@ -209,6 +291,8 @@ pub fn run() {
             // Desktop only. The server stays off until Settings turns it on, and it binds to 127.0.0.1.
             #[cfg(desktop)]
             fuwa_core::mcp::start();
+            // Registers fuwa-syncd beside this exe when background sync is on, and removes it when off.
+            sync::apply_startup();
             sync::start(app.handle());
             Ok(())
         })
@@ -231,6 +315,7 @@ pub fn run() {
             sync::sync_revoke,
             sync::sync_background,
             sync::sync_set_background,
+            sync::sync_history,
             sync::sync_remember_direct,
             sync::sync_pair_at,
             sync::sync_away,
@@ -238,7 +323,6 @@ pub fn run() {
             sync::sync_away_collect,
             sync::sync_away_publish,
             sync::sync_after_pair,
-            sync::sync_take_wake,
             sync::sync_get_pc_update,
             mcp_status,
             mcp_set,
