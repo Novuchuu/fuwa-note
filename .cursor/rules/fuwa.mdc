@@ -1,0 +1,13 @@
+---
+description: Fuwa Note — always-on constraints for coding agents
+alwaysApply: true
+---
+
+- Read `/AGENTS.md` at the repo root before exploring structure or running builds.
+- Fuwa Note is local-first: no telemetry, cloud services, accounts, or new outbound network use.
+- Never commit, print, or create signing material (minisign secret keys, Android `signing/` keystores, passwords).
+- Before opening a PR, run `npm run verify` in `app/` when JS/UI changed; run `cargo test` in `app/src-tauri/` when Rust changed; keep sibling `../fuwa-core` present for either.
+- Keep diffs small and scoped; match existing commit/PR style (`fix(android):`, `docs(note):`, imperative subjects).
+- Use existing theme tokens and `@fuwa/core` imports; do not add palettes or duplicate shared fuwa-core UI.
+- Do not remove or bypass JNI `@JvmStatic`, ProGuard keep rules, `default-run`, or syncd staging guards documented in AGENTS.md.
+- If you change commands, CI, paths, or release steps, update AGENTS.md in the same PR.
