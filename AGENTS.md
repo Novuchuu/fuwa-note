@@ -61,6 +61,32 @@ When you change fuwa-core (sibling repo): from `../fuwa-core/`, `npm run verify`
 
 **CI** (`.github/workflows/ci.yml` on PR and `main`): checkout fuwa-core with `FUWA_CORE_TOKEN`, `npm ci` in both trees, `npm run verify`, `npm run build:syncd`, `cargo test`, `npm run tauri build -- --ci --no-bundle`. CI does not build APK or sign releases.
 
+## Nix / Linux
+
+Root `flake.nix` builds a Linux desktop package (NixOS and other distros with flakes). It pins [fuwa-core](https://github.com/Novuchuu/fuwa-core) as an input and lays it beside this repo the same way as a developer checkout (`../fuwa-core`), so Cargo path deps and `@fuwa/core` aliases keep working. The sync sidecar comes from `fuwa-core.packages.<system>.fuwa-syncd`, not from a second local `cargo build`.
+
+| Flake output | Attribute | Purpose |
+| --- | --- | --- |
+| Package | `packages.x86_64-linux.fuwa-note` (`default`) | Wrapped Tauri binary, `.desktop` entry, icon, `fuwa-syncd` beside `fuwa-note` |
+| App | `apps.x86_64-linux.default` | `nix run` |
+| Dev shell | `devShells.x86_64-linux.default` | Node 22, Rust, `fuwa-core` Tauri Linux deps, `fuwa-syncd` on `PATH` |
+| Overlay | `overlays.default` | Adds `pkgs.fuwa-note` |
+| NixOS / HM | `nixosModules.default`, `homeManagerModules.default` | `programs.fuwa-note.enable` (optional `autostart`, `openFirewall` for TCP 47331 / UDP 47332) |
+
+Quick check:
+
+```bash
+nix flake check
+nix build .#fuwa-note
+nix run --impure .#   # or ./result/bin/fuwa-note under xvfb on a headless machine
+```
+
+**Private fuwa-core:** until the core flake is on `main`, lock against the PR branch with  
+`nix flake lock --override-input fuwa-core 'git+https://github.com/Novuchuu/fuwa-core?ref=cursor/nix-linux-flake-d6fc'`.  
+For fresh resolves, set `nix.settings.access-tokens = "github.com=<token>"` (or use `git+ssh://git@github.com/Novuchuu/fuwa-core`).
+
+**Wrapper env (NVIDIA / Wayland):** `WEBKIT_DISABLE_DMABUF_RENDERER=1` (blank-window workaround; export `0` to re-enable), `__NV_DISABLE_EXPLICIT_SYNC=1`, plus standard `wrapGAppsHook3` / Tauri GStreamer paths. No in-app Tauri self-updater; Nix owns upgrades.
+
 **Windows (Novu's PC, with fuwa-dev):** `build-apk.bat` → signed APK in `apk\`; `build-all.bat` → installer + APK under `release\<version>\`; `Install Fuwa Note.bat` / `Update desktop app.bat` for local desktop install.
 
 ## Release

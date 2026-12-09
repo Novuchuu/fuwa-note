@@ -24,6 +24,23 @@ You need what Fuwa Focus needs: Node.js, Rust, and Android Studio (for Java, the
 
 Before building either app after a change: `cd app` then `npm run verify` (type check, tests, build).
 
+### Linux (Nix / NixOS)
+
+This repo has a root `flake.nix`. You need flakes (`nix-command` + `flakes` in `nix.conf`) and access to the private **fuwa-core** input (`nix.settings.access-tokens = "github.com=<token>"`, or `git+ssh://git@github.com/Novuchuu/fuwa-core`).
+
+```bash
+nix run github:Novuchuu/fuwa-note          # after publishing the flake
+# or from a clone:
+nix build .#fuwa-note && ./result/bin/fuwa-note
+```
+
+In your NixOS config, add the flake, apply `inputs.fuwa-note.overlays.default` to nixpkgs, then `programs.fuwa-note.enable = true;` via `inputs.fuwa-note.nixosModules.default`. Home Manager can import `homeManagerModules.default` instead.
+
+While fuwa-core’s Linux flake is still landing, override the input:  
+`nix build --override-input fuwa-core 'git+https://github.com/Novuchuu/fuwa-core?ref=cursor/nix-linux-flake-d6fc' .#fuwa-note`.
+
+The wrapped app sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` by default (helps WebKit on many NVIDIA + Wayland setups).
+
 ## Ports and ids
 
 Note's dev server is http://localhost:1460 so Plan can keep http://localhost:1430. Dev and Hub do not sync. When `TAURI_DEV_HOST` is set, Note's HMR port is 1461.

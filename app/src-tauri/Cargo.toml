@@ -23,8 +23,14 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+tauri-plugin-notification = "2"
+tauri-plugin-clipboard-manager = "2"
 # Saving, photos and Wi-Fi sync, shared by the Fuwa apps (fuwa-core, next to this app).
 fuwa-core = { path = "../../../fuwa-core/rust" }
+
+# Phones only: haptics for copy feedback and similar taps in shared UI.
+[target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
+tauri-plugin-haptics = "2"
 
 # Computers only: one copy of the app at a time (a second start brings the open window forward).
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
