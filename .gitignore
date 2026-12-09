@@ -9,3 +9,4 @@ tools/last-update-log.txt
 tools/last-build-log.txt
 tools/build-times.json
 *.lnk
+result
