@@ -49,6 +49,51 @@ fn update_start(app: tauri::AppHandle) -> bool {
     started
 }
 
+#[tauri::command]
+fn hub_write_command(app: String, name: String, json: String) -> Result<(), String> {
+    fuwa_core::hub::write_command(&app, &name, &json)
+}
+
+#[tauri::command]
+fn hub_inbox_list(app: String) -> Result<Vec<fuwa_core::hub::InboxFile>, String> {
+    fuwa_core::hub::inbox_list(&app)
+}
+
+#[tauri::command]
+fn hub_inbox_delete(app: String, name: String) -> Result<(), String> {
+    fuwa_core::hub::inbox_delete(&app, &name)
+}
+
+#[tauri::command]
+fn hub_inbox_reject(app: String, name: String, body: String, err: String) -> Result<(), String> {
+    fuwa_core::hub::inbox_reject(&app, &name, &body, &err)
+}
+
+#[tauri::command]
+fn hub_read_today(app: String) -> Result<Option<String>, String> {
+    fuwa_core::hub::read_today(&app)
+}
+
+#[tauri::command]
+fn hub_write_today(app: String, json: String) -> Result<(), String> {
+    fuwa_core::hub::write_today(&app, &json)
+}
+
+#[tauri::command]
+fn hub_commands_enabled(app: tauri::AppHandle) -> bool {
+    app.path()
+        .app_data_dir()
+        .ok()
+        .map(|d| fuwa_core::hub::hub_commands_enabled(&d))
+        .unwrap_or(true)
+}
+
+#[tauri::command]
+fn hub_set_commands_enabled(app: tauri::AppHandle, on: bool) -> Result<(), String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    fuwa_core::hub::set_hub_commands_enabled(&dir, on)
+}
+
 /// The home-screen widgets (Android, NoteWidgets.kt) can't read the notes file, so the page hands them a small
 /// summary here (src/lib/widgets.ts), inside the app's private data folder. Nothing else reads it.
 #[tauri::command(async)]
@@ -345,7 +390,15 @@ pub fn run() {
             update_start,
             save_file,
             show_saved,
-            save_widget
+            save_widget,
+            hub_write_command,
+            hub_inbox_list,
+            hub_inbox_delete,
+            hub_inbox_reject,
+            hub_read_today,
+            hub_write_today,
+            hub_commands_enabled,
+            hub_set_commands_enabled
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

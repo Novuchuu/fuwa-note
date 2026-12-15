@@ -25,7 +25,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri-plugin-notification = "2"
 tauri-plugin-clipboard-manager = "2"
-# Saving, photos and Wi-Fi sync, shared by the Fuwa apps (fuwa-core, next to this app).
+# Saving, photos and Wi-Fi sync, shared by the Fuwa apps (fuwa-core 0.12.0, next to this app).
 fuwa-core = { path = "../../../fuwa-core/rust" }
 
 # Phones only: haptics for copy feedback and similar taps in shared UI.
