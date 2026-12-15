@@ -69,13 +69,15 @@ export interface SyncPeer {
   last: number;
   version: string;
   format: number;
-  /** 'phone' or 'pc' ('' when it hasn't said: an older version, which on a phone means a PC). */
-  kind?: string;
-  /** A PC that has the phone app for its own version and can send it ("Update"). */
-  apk?: boolean;
-  /** The newest version it had heard of on another device, and which device has it ('' when none). */
+  /** Fuwa app slug last reported by this device (`fuwa-note`, …). */
+  app_id?: string;
+  apk: boolean;
+  skew?: number;
   best_v?: string;
   best_by?: string;
+  kind?: string;
+  setup?: boolean;
+  via?: string;
 }
 export interface PairOffer {
   svg: string;
@@ -86,6 +88,9 @@ export interface PairOffer {
 export const canSync = (): boolean => inApp();
 const msg = (e: unknown, fallback: string) => new Error(typeof e === 'string' ? e : fallback);
 
+const okVersion = (v: unknown) => (/^[0-9A-Za-z.-]{1,24}$/.test(String(v ?? '')) ? String(v) : '');
+const okSlug = (v: unknown) => (/^[0-9A-Za-z-]{1,40}$/.test(String(v ?? '')) ? String(v) : '');
+
 export async function syncPeers(): Promise<SyncPeer[]> {
   if (!canSync()) return [];
   try {
@@ -94,19 +99,28 @@ export async function syncPeers(): Promise<SyncPeer[]> {
       id: String(p.id),
       name: String(p.name).slice(0, 40),
       last: Number(p.last) || 0,
-      version: /^[0-9A-Za-z.-]{1,24}$/.test(String(p.version ?? '')) ? String(p.version) : '',
-      format: Number(p.format) || 0
+      version: okVersion(p.version),
+      format: Number(p.format) || 0,
+      app_id: okSlug(p.app_id) || undefined,
+      apk: p.apk === true,
+      skew: Number.isFinite(Number(p.skew)) ? Math.trunc(Number(p.skew)) : 0,
+      best_v: okVersion(p.best_v),
+      best_by: String(p.best_by ?? '').slice(0, 40),
+      kind: p.kind === 'phone' || p.kind === 'pc' ? p.kind : '',
+      via: String(p.via ?? '').slice(0, 40),
+      setup: p.setup === true
     }));
   } catch {
     return [];
   }
 }
 
-export async function syncMe(): Promise<{ version: string; format: number } | null> {
+export async function syncMe(): Promise<{ version: string; format: number; app_id?: string } | null> {
   if (!canSync()) return null;
   try {
-    const m = await invoke<{ version: string; format: number }>('sync_me');
-    return { version: String(m.version), format: Number(m.format) || 1 };
+    const m = await invoke<{ version: string; format: number; app_id?: string }>('sync_me');
+    const app_id = okSlug(m.app_id);
+    return { version: String(m.version), format: Number(m.format) || 1, ...(app_id ? { app_id } : {}) };
   } catch {
     return null;
   }

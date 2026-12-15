@@ -10,10 +10,22 @@ import type { AppState, Line, Look, Media } from './types';
 import { isDay } from './days';
 import { inApp, loadStateFile, saveStateFile } from './native';
 import { alive, bury, emptyClock, isGone, migrateMod, observe, touch, type Clock, type FuwaMeta, type Stamp } from '@fuwa/core/merge';
+import { inferOnboarded, mayPersistState } from './onboarding';
+import { NEWS_VERSION } from './whatsNew';
 
 const SPEC = { lists: ['lines'] as const };
 
-export const defaults = (): AppState => ({ v: 1, lines: [], look: 'auto', news: '', updLater: '', oldOk: '', clock: emptyClock(), device: '' });
+export const defaults = (): AppState => ({
+  v: 1,
+  onboarded: false,
+  lines: [],
+  look: 'auto',
+  news: '',
+  updLater: '',
+  oldOk: '',
+  clock: emptyClock(),
+  device: ''
+});
 
 export const S: AppState = $state(defaults());
 
@@ -176,7 +188,17 @@ export function sanitize(raw: unknown): AppState {
   const oldOk = typeof r.oldOk === 'string' ? r.oldOk.slice(0, 80) : '';
   /* `mod` from an older file is `ed`. migrateMod turns that into a version a later edit is ordered after. */
   const migrated = migrateMod({ lines: cleanLines(r.lines) }, SPEC);
-  return { v: 1, lines: migrated.lines.map(settle), look, news, updLater, oldOk, clock: cleanClock(r.clock), device: cleanDevice(r.device) };
+  const lines = migrated.lines.map(settle);
+  const onboarded = r.onboarded === true || inferOnboarded({ lines: r.lines });
+  return { v: 1, onboarded, lines, look, news, updLater, oldOk, clock: cleanClock(r.clock), device: cleanDevice(r.device) };
+}
+
+/** First-run finished: allow saving and mark this version's notes as seen when the page is still empty. */
+export function completeOnboarding(): void {
+  S.onboarded = true;
+  storage.mayPersist = true;
+  if (!S.news && !S.lines.length) S.news = NEWS_VERSION;
+  save();
 }
 
 /* ---------- loading and saving ---------- */
@@ -184,7 +206,7 @@ export function sanitize(raw: unknown): AppState {
 const WEB_KEY = 'fuwa-note';
 export const SAVE_WAIT = 300;
 
-export const storage = $state({ ready: false, failed: false });
+export const storage = $state({ ready: false, failed: false, mayPersist: false });
 
 let timer: ReturnType<typeof setTimeout> | null = null;
 let queue: Promise<boolean> = Promise.resolve(true);
@@ -214,7 +236,7 @@ async function write(): Promise<boolean> {
 
 /** Note a change: saved shortly, together with any others that follow. */
 export function save(): void {
-  if (!storage.ready) return;
+  if (!storage.ready || !storage.mayPersist) return;
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => {
     timer = null;
@@ -246,6 +268,7 @@ export async function openStorage(): Promise<void> {
       /* unreadable: start empty rather than not at all (the file store keeps the previous copy) */
     }
   }
+  storage.mayPersist = mayPersistState(S.onboarded);
   storage.ready = true;
   if (typeof window !== 'undefined') {
     const flush = () => {

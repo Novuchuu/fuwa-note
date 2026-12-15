@@ -49,6 +49,8 @@ export type Look = 'auto' | 'light' | 'dark';
 
 export interface AppState {
   v: 1;
+  /** False until the first-run choice finishes (start fresh, restore, or first sync). */
+  onboarded: boolean;
   lines: Line[];
   /** Light or dark: 'auto' follows the device. Kept on each device; never synced. */
   look: Look;

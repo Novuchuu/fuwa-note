@@ -2,8 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { newerVersion, newestElsewhere, olderElsewhere } from '$lib/syncRun.svelte';
 import type { SyncPeer } from '$lib/native';
 
-const peer = (id: string, version: string, extra: Partial<SyncPeer> = {}): SyncPeer => ({ id, name: id, last: 0, version, format: 1, ...extra });
-const me = { version: '0.2.0', format: 1 };
+const peer = (id: string, version: string, extra: Partial<SyncPeer> = {}): SyncPeer => ({
+  id,
+  name: id,
+  last: 0,
+  version,
+  format: 1,
+  apk: false,
+  app_id: 'fuwa-note',
+  ...extra
+});
+const me = { version: '0.2.0', format: 1, app_id: 'fuwa-note' };
 
 describe('versions across devices (the same as Fuwa Focus)', () => {
   it('compares versions as numbers', () => {

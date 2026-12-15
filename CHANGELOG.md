@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- First-run onboarding: **Start fresh**, **Restore a backup**, or **Sync from my other device** before the note page opens. Sync pairs on your Wi‑Fi (the same flow as Settings) and only offers other **Fuwa Note** devices. Nothing is written to disk until you finish, so an empty page is not duplicated on sync.
+
 ## 0.4.1 (6 December 2026)
 
 The first release since 0.3.3. It includes the sync work and the status-bar fix below, plus checked updates and a background helper that syncs on its own.
