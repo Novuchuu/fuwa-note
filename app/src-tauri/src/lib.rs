@@ -94,6 +94,21 @@ fn hub_set_commands_enabled(app: tauri::AppHandle, on: bool) -> Result<(), Strin
     fuwa_core::hub::set_hub_commands_enabled(&dir, on)
 }
 
+#[tauri::command]
+fn hub_seen_ids(app: tauri::AppHandle) -> Vec<String> {
+    app.path()
+        .app_data_dir()
+        .ok()
+        .map(|d| fuwa_core::hub::hub_seen_ids(&d))
+        .unwrap_or_default()
+}
+
+#[tauri::command]
+fn hub_seen_add(app: tauri::AppHandle, id: String) -> Result<(), String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    fuwa_core::hub::hub_seen_remember(&dir, &id)
+}
+
 /// The home-screen widgets (Android, NoteWidgets.kt) can't read the notes file, so the page hands them a small
 /// summary here (src/lib/widgets.ts), inside the app's private data folder. Nothing else reads it.
 #[tauri::command(async)]
@@ -398,7 +413,9 @@ pub fn run() {
             hub_read_today,
             hub_write_today,
             hub_commands_enabled,
-            hub_set_commands_enabled
+            hub_set_commands_enabled,
+            hub_seen_ids,
+            hub_seen_add
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
