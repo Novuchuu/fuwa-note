@@ -728,18 +728,15 @@ async function engine() {
     const pageErrors = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
     await page.goto(PAGE_URL, { waitUntil: 'domcontentloaded', timeout: 180000 });
-    await page.getByRole('textbox', { name: 'Note', exact: true }).waitFor({ state: 'visible', timeout: 30000 });
-    // A fresh install marks this version's notes as seen before the sheet is drawn (+page.svelte).
-    await page.waitForFunction(() => (localStorage.getItem('fuwa-note') || '').includes('"news":"0.4.1"'), null, { timeout: 10000 });
-    if (await page.getByRole('button', { name: 'Skip', exact: true }).count()) {
-      throw new Error("What's new is still up on an empty profile. Launch does not dismiss it.");
-    }
+    await page.getByRole('button', { name: 'Start fresh', exact: true }).waitFor({ state: 'visible', timeout: 30000 });
+    const seeded = await page.evaluate(() => localStorage.getItem('fuwa-note') || '');
+    if (seeded.includes('"onboarded":true')) throw new Error('isolated profile already finished onboarding. Launch must start from an empty data dir.');
     if ((await page.title()) !== TITLE) throw new Error(`document title is ${JSON.stringify(await page.title())}`);
     const here = new URL(page.url());
     if (here.hostname !== 'localhost' || here.port !== '1460') throw new Error(`landed on ${page.url()} instead of ${PAGE_URL}`);
     if (pageErrors.length) throw new Error(`page error: ${pageErrors.join('; ')}`);
     assertDaily(dailyBefore, 'ready');
-    const ready = 'Today is usable: the Note field is visible, What\'s new is not showing, and the isolated profile has saved news 0.4.1.';
+    const ready = 'Onboarding is usable: Start fresh is visible, the document title is Fuwa Note, and the isolated profile has not finished onboarding.';
     const run = {
       pid: process.pid,
       vitePid: vite.pid,

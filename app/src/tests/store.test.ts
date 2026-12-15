@@ -58,6 +58,12 @@ describe('sanitize', () => {
     const s = sanitize({ lines: [{ id: 'abcd1234', day: DAY, o: 1, x: 'secret', m: [pic('nte:good1234')], ed: 5, gone: true }] });
     expect(s.lines[0]).toMatchObject({ gone: true, x: 'secret', m: [] });
   });
+
+  it('skips first-run for anyone who already has notes', () => {
+    expect(sanitize({}).onboarded).toBe(false);
+    expect(sanitize({ lines: [{ id: 'abcd1234', day: DAY, o: 1, x: 'hi', m: [], ed: 5 }] }).onboarded).toBe(true);
+    expect(sanitize({ onboarded: true }).onboarded).toBe(true);
+  });
 });
 
 describe('editing a page', () => {

@@ -31,6 +31,7 @@ function describe(before: SyncData, after: SyncData): string {
 
 const engine = createSync<SyncData>({
   appName: 'Fuwa Note',
+  appSlug: 'fuwa-note',
   synced: () => syncedPart($state.snapshot(S) as typeof S),
   clean,
   merge: (base, mine, theirs) => merge(base, mine, theirs),

@@ -24,6 +24,8 @@
   import Viewer from '$lib/Viewer.svelte';
   import WhatsNew from '$lib/WhatsNew.svelte';
   import { NEWS_VERSION } from '$lib/whatsNew';
+  import Onboarding from '$lib/Onboarding.svelte';
+  import { needsOnboarding, shouldAutoMarkNews } from '$lib/onboarding';
 
   /** The page on screen: '' is today (and follows it past midnight). */
   let picked = $state('');
@@ -129,9 +131,9 @@
     await saveNow();
     if (!(await updateStart())) canUpdate = false;
   }
-  /* A fresh install has nothing new to hear about: mark this version's notes as seen (before anything is drawn). */
+  /* A fresh install has nothing new to hear about: only after onboarding (not while waiting to sync). */
   $effect.pre(() => {
-    if (storage.ready && !S.news && !S.lines.length) {
+    if (storage.ready && shouldAutoMarkNews(S)) {
       S.news = NEWS_VERSION;
       save();
     }
@@ -140,6 +142,21 @@
   let lines = $state<ReturnType<typeof Lines>>();
 
   $effect(() => applyLook());
+
+  let noteServices = $state(false);
+  $effect(() => {
+    if (!storage.ready || !S.onboarded || noteServices) return;
+    noteServices = true;
+    clearUnused();
+    const stopAuto = startAutoSync();
+    const stopW = startWidgets(() => clock.today);
+    fromWidget();
+    return () => {
+      noteServices = false;
+      stopAuto();
+      stopW();
+    };
+  });
 
   /* Phone: a pairing link the camera opened the app with. */
   let link = $state<{ link: string; name: string } | null>(null);
@@ -175,9 +192,6 @@
       if (gone) return;
       stops.push(startClock());
       requestAnimationFrame(() => appDrawn());
-      clearUnused();
-      stops.push(startAutoSync());
-      stops.push(startWidgets(() => clock.today));
       (window as unknown as { fuwaWidgetAsk?: () => void }).fuwaWidgetAsk = () => void fromWidget();
       stops.push(() => delete (window as unknown as { fuwaWidgetAsk?: () => void }).fuwaWidgetAsk);
       fromWidget();
@@ -208,7 +222,9 @@
 
 <svelte:window onkeydown={pageKey} />
 
-{#if storage.ready}
+{#if storage.ready && needsOnboarding(S)}
+  <Onboarding />
+{:else if storage.ready}
   <main class="page" inert={pins} use:swipe={{ right: openPins }}>
     <header>
       <Flower onhold={() => (menu = true)} />
