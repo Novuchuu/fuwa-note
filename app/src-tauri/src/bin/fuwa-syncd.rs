@@ -5,7 +5,7 @@ const INFO: fuwa_core::AppInfo = fuwa_core::AppInfo {
     scheme: "fuwanote",
     slug: "fuwa-note",
     version: env!("CARGO_PKG_VERSION"),
-    format: 2, // SYNC_FORMAT from this app's lib.rs
+    format: 3, // SYNC_FORMAT from this app's lib.rs
     tcp_port: 47331,
     discovery_port: 47332,
 };

@@ -27,7 +27,7 @@ Sibling checkouts (not submodules) must sit next to this repo:
 | `.github/workflows/ci.yml` | Linux CI (needs `FUWA_CORE_TOKEN` secret). |
 | `.cursor/skills/verify-fuwa-note/` | Optional browser harness at http://localhost:1460. |
 
-**Wiring:** `svelte.config.js` aliases `@fuwa/core` → `../../fuwa-core/src`. `Cargo.toml` path-dep `../../../fuwa-core/rust`. Identifier `app.fuwanote`; dev http://localhost:1460; sync TCP 47331 / discovery 47332. `SYNC_FORMAT = 2` lives in `app/src-tauri/src/lib.rs` (not in fuwa-core). `default-run = "fuwa-note"` because `fuwa-syncd` is a second binary.
+**Wiring:** `svelte.config.js` aliases `@fuwa/core` → `../../fuwa-core/src`. `Cargo.toml` path-dep `../../../fuwa-core/rust`. Identifier `app.fuwanote`; dev http://localhost:1460; sync TCP 47331 / discovery 47332. `SYNC_FORMAT = 3` lives in `app/src-tauri/src/lib.rs` (not in fuwa-core). `default-run = "fuwa-note"` because `fuwa-syncd` is a second binary.
 
 **Note-specific logic (start here for features):**
 

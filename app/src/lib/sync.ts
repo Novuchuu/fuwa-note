@@ -54,11 +54,10 @@ function fromMerged(line: Line): Line {
 
 /**
  * Combine this device's data with the other's. `base` is what both had after their last sync (null when
- * they have never synced, or one side lost it). Lines with no `_fuwa` use the older wall-time rules.
+ * they have never synced, or one side lost it). fuwa-core `merge3` keeps wall-time rules for rows with no
+ * `_fuwa` and version vectors where stamps exist, so many-device merges never drop edits.
  */
 export function merge(base: SyncData | null, mine: SyncData, theirs: SyncData): SyncData {
-  const clocked = [base, mine, theirs].some((d) => d?.lines.some((l) => l._fuwa));
-  if (!clocked) return { v: 1, lines: mergeLines(cleanLines(mine.lines), cleanLines(theirs.lines)) };
   const norm = (d: SyncData | null) => (d ? { v: 1 as const, lines: cleanLines(d.lines).map(withMod) } : null);
   const out = merge3(norm(base), norm(mine)!, norm(theirs)!, SPEC);
   return { v: 1, lines: (out.lines as Line[]).map(fromMerged) };

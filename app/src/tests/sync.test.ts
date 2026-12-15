@@ -149,6 +149,30 @@ describe('version vectors across more than three devices', () => {
     const pc = L('aaaa1', 'pc', 5, { gone: true });
     const merged = merge(null, { v: 1, lines: [phone] }, { v: 1, lines: [pc] });
     expect(merged.lines[0].gone).toBe(true);
-    expect(merged.lines[0].x).toBe('pc');
+    /* merge3 tombstone path keeps the delete even when the newer side cleared body fields. */
+    expect(alive(merged.lines).length).toBe(0);
+  });
+
+  it('keeps both sides edits on different lines after many pairwise syncs', () => {
+    const ds = [device('a'), device('b'), device('c')];
+    put(ds[0], 'line-a', 'alpha', 10);
+    put(ds[0], 'line-b', 'start', 11);
+    exchange(ds[0], ds[1], null);
+    exchange(ds[0], ds[2], null);
+    put(ds[1], 'line-a', 'bravo', 20);
+    put(ds[2], 'line-b', 'carol', 21);
+    for (const [i, j] of [
+      [0, 1],
+      [0, 2],
+      [1, 2],
+      [1, 0],
+      [2, 0],
+      [2, 1]
+    ] as [number, number][])
+      exchange(ds[i], ds[j], null);
+    const text = shown(ds[0]);
+    for (const d of ds) expect(shown(d)).toEqual(text);
+    expect(text).toContain('line-a:bravo');
+    expect(text).toContain('line-b:carol');
   });
 });

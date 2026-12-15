@@ -261,14 +261,20 @@ export async function openStorage(): Promise<void> {
   } catch {
     text = null;
   }
+  let stampedOnLoad = false;
   if (text) {
     try {
-      Object.assign(S, sanitize(JSON.parse(text)));
+      const raw = JSON.parse(text);
+      const before = JSON.stringify(cleanLines((raw as { lines?: unknown }).lines));
+      const next = sanitize(raw);
+      stampedOnLoad = before !== JSON.stringify(next.lines);
+      Object.assign(S, next);
     } catch {
       /* unreadable: start empty rather than not at all (the file store keeps the previous copy) */
     }
   }
   storage.mayPersist = mayPersistState(S.onboarded);
+  if (stampedOnLoad && storage.mayPersist) saveNow();
   storage.ready = true;
   if (typeof window !== 'undefined') {
     const flush = () => {
