@@ -296,8 +296,6 @@ pub fn run() {
             // Desktop only. The server stays off until Settings turns it on, and it binds to 127.0.0.1.
             #[cfg(desktop)]
             fuwa_core::mcp::start();
-            // Registers fuwa-syncd beside this exe when background sync is on, and removes it when off.
-            sync::apply_startup();
             sync::start(app.handle());
             Ok(())
         })

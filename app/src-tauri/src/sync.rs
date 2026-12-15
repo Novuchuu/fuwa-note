@@ -174,6 +174,14 @@ fn adopt(app: &AppHandle) {
 /// At start-up: share keys, then listen if a device is already paired. No socket until then.
 pub fn start(app: &AppHandle) {
     adopt(app);
+    if let Some(root) = fuwa_core::shared_folder() {
+        let _ = fuwa_core::share::ensure_background_default(&root);
+        #[cfg(target_os = "android")]
+        if fuwa_core::share::background_enabled(&root) {
+            android_background(app, true);
+        }
+        apply_startup();
+    }
     let Ok(dir) = sync_dir(app) else { return };
     if !p2p::peers(&dir).is_empty() {
         let _ = ensure_host(app);
@@ -184,6 +192,14 @@ pub fn start(app: &AppHandle) {
 #[tauri::command]
 pub fn sync_after_pair(app: AppHandle) {
     adopt(&app);
+    if let Some(root) = fuwa_core::shared_folder() {
+        let _ = fuwa_core::share::ensure_background_default(&root);
+        #[cfg(target_os = "android")]
+        if fuwa_core::share::background_enabled(&root) {
+            android_background(&app, true);
+        }
+        apply_startup();
+    }
 }
 
 /// "Pair a phone": the QR code, the code and how long it lasts.
@@ -399,7 +415,7 @@ pub fn sync_revoke(app: AppHandle, id: String) -> Result<(), String> {
     p2p::revoke(&sync_dir(&app)?, &id)
 }
 
-/// Background sync is off until this is turned on. The flag is shared by the Fuwa apps on this computer.
+/// Whether background sync is on. Defaults on when this computer has paired devices unless opted out.
 #[tauri::command]
 pub fn sync_background() -> bool {
     fuwa_core::shared_folder().is_some_and(|root| fuwa_core::share::background_enabled(&root))
