@@ -12,6 +12,7 @@
   import Backup from './Backup.svelte';
   import SyncPage from '@fuwa/core/ui/SyncPage.svelte';
   import McpSettings from '@fuwa/core/ui/McpSettings.svelte';
+  import HubCommandsSettings from '@fuwa/core/ui/HubCommandsSettings.svelte';
 
   let { onback }: { onback: () => void } = $props();
 
@@ -105,6 +106,7 @@
       {#if updMsg}<p class="msg" role="status">{updMsg}</p>{/if}
     </section>
   {/if}
+  <HubCommandsSettings />
   <McpSettings />
 </div>
 

@@ -13,6 +13,7 @@
   import { clearUnused, fromFile } from '$lib/media.svelte';
   import { appDrawn, syncReadLink, syncPair, takePairLink, onPhone, updateInfo, updateStart, takeWidgetAsk, widgetPhoto, showKeyboard } from '$lib/native';
   import { startWidgets, pushWidgets } from '$lib/widgets';
+  import { startNoteHub } from '$lib/hubRun';
   import { sync, startAutoSync, startSyncHost, answerPair, refreshPeers, syncWith, newestElsewhere, olderElsewhere, updateFromPc } from '$lib/syncRun.svelte';
   import Flower from '$lib/Flower.svelte';
   import Lines from '$lib/Lines.svelte';
@@ -150,11 +151,13 @@
     clearUnused();
     const stopAuto = startAutoSync();
     const stopW = startWidgets(() => clock.today);
+    const stopHub = startNoteHub();
     fromWidget();
     return () => {
       noteServices = false;
       stopAuto();
       stopW();
+      stopHub();
     };
   });
 
