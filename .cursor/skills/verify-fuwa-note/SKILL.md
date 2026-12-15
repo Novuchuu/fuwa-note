@@ -129,7 +129,7 @@ The only helper is the executable `bin/control-note.mjs`. Invoke it as
 
 That runs, in order:
 
-1. A read of the tree: `state.rs`, `mine.rs`, and `p2p.rs` are gone, `SYNC_FORMAT` is 2, the pairing scheme is `fuwanote`, the sync ports are 47331 and 47332, the identifier is `app.fuwanote`, the committed dev URL is still `http://localhost:1460`, and the HMR port is 1461.
+1. A read of the tree: `state.rs`, `mine.rs`, and `p2p.rs` are gone, `SYNC_FORMAT` is 3, the pairing scheme is `fuwanote`, the sync ports are 47331 and 47332, the identifier is `app.fuwanote`, the committed dev URL is still `http://localhost:1460`, and the HMR port is 1461.
 2. `npm run verify` in `app/` (`svelte-check`, `vitest run`, `vite build`)
 3. `cargo +stable test` in the sibling `fuwa-core/rust` (this is the localhost pairing run, including a format that does not match)
 4. `npm run build:syncd` in `app/` (Tauri will not compile until `src-tauri/binaries/fuwa-syncd-<triple>` exists), then `cargo +stable check` in `app/src-tauri`

@@ -14,7 +14,7 @@ const peer = (id: string, extra: Partial<SyncPeer> = {}): SyncPeer => ({
   name: id,
   last: 0,
   version: '0.4.1',
-  format: 2,
+  format: 3,
   apk: false,
   ...extra
 });
@@ -51,7 +51,7 @@ describe('onboarding', () => {
   });
 
   it('only lists Fuwa Note peers for first-run sync', () => {
-    const me = { version: '0.4.1', format: 2, app_id: 'fuwa-note' };
+    const me = { version: '0.4.1', format: 3, app_id: 'fuwa-note' };
     const note = peer('n1', { app_id: 'fuwa-note', name: 'Phone' });
     const focus = peer('f1', { app_id: 'fuwa-focus', name: 'Focus PC' });
     expect(noteAppPeers([note, focus], me).map((p) => p.id)).toEqual(['n1']);

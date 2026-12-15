@@ -1,6 +1,6 @@
 # Sync
 
-Two Fuwa Note apps on the same Wi-Fi pair with a code and then exchange notes. In the installed app the Sync page shows `Show a code`. Sync format is 2. An older Note that does not send `compat` pauses until it updates. Two copies of this version sync, including when one side still has lines saved without a version vector.
+Two Fuwa Note apps on the same Wi-Fi pair with a code and then exchange notes. In the installed app the Sync page shows `Show a code`. Sync format is 3. An older Note that does not send `compat` pauses until it updates. Two copies of this version sync, including when one side still has lines saved without a version vector.
 
 ## Sub-features
 

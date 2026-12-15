@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Sync format is **3**. Merging always goes through fuwa-core version vectors (format 2's wall-time-only path is gone). Existing lines are stamped on load without losing data. A device still on format 2 pauses until it updates; two updated copies sync, and format 2 ↔ 3 still works when both sides send `compat` (fuwa-core 0.8+).
 - First-run onboarding: **Start fresh**, **Restore a backup**, or **Sync from my other device** before the note page opens. Sync pairs on your Wi‑Fi (the same flow as Settings) and only offers other **Fuwa Note** devices. Nothing is written to disk until you finish, so an empty page is not duplicated on sync.
 
 ## 0.4.1 (6 December 2026)

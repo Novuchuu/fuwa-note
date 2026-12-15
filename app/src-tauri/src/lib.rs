@@ -8,7 +8,7 @@ mod sync;
 
 /// The shape of the synced notes (src/lib/sync.ts). Bumped when lines keep a version vector (`_fuwa`).
 /// An older app does not send `compat`, so it pauses until it updates. Two copies of this app still sync.
-pub const SYNC_FORMAT: u64 = 2;
+pub const SYNC_FORMAT: u64 = 3;
 
 /// The saved notes, read once at start. None on a first start.
 #[tauri::command(async)]
@@ -200,12 +200,12 @@ mod tests {
         let info = super::app_info();
         assert_eq!(
             (info.scheme, info.slug, info.format, info.tcp_port, info.discovery_port),
-            ("fuwanote", "fuwa-note", 2, 47331, 47332)
+            ("fuwanote", "fuwa-note", 3, 47331, 47332)
         );
         let helper = include_str!("bin/fuwa-syncd.rs");
         assert!(helper.contains("scheme: \"fuwanote\""));
         assert!(helper.contains("slug: \"fuwa-note\""));
-        assert!(helper.contains("format: 2"));
+        assert!(helper.contains("format: 3"));
         assert!(helper.contains("tcp_port: 47331"));
         assert!(helper.contains("discovery_port: 47332"));
         assert!(helper.contains("app.fuwanote"));

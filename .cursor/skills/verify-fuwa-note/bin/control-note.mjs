@@ -234,7 +234,7 @@ function copiesGone() {
   const lib = fs.readFileSync(path.join(src, 'lib.rs'), 'utf8');
   const conf = fs.readFileSync(path.join(APP, 'src-tauri', 'tauri.conf.json'), 'utf8');
   const vite = fs.readFileSync(path.join(APP, 'vite.config.js'), 'utf8');
-  if (!lib.includes('pub const SYNC_FORMAT: u64 = 2;')) problems.push('SYNC_FORMAT is not 2');
+  if (!lib.includes('pub const SYNC_FORMAT: u64 = 3;')) problems.push('SYNC_FORMAT is not 3');
   if (!lib.includes('scheme: "fuwanote"')) problems.push('pairing scheme is not fuwanote');
   if (!lib.includes('tcp_port: 47331') || !lib.includes('discovery_port: 47332')) problems.push('sync ports changed');
   if (!conf.includes('"identifier": "app.fuwanote"')) problems.push('identifier is not app.fuwanote');
