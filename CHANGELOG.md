@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## [0.4.5] - 2026-12-16
+
+- **Fixed: on Android, a problem with the away folder could close the app shortly after opening when the away folder was on.** Now the app stays open, and the away folder just reports that it could not be used (fuwa-core#63).
+
 ## 0.4.4 (16 December 2026)
 
 - **The away folder now actually syncs.** It writes after every save, after syncing on your Wi-Fi, every few minutes, and as soon as you pick the folder. Everything is encrypted before it leaves your device.
