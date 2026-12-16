@@ -15,7 +15,7 @@ export default defineConfig(() => ({
   define: { __APP_VERSION__: JSON.stringify(version) },
   resolve: {
     // fuwa-core (next to this app) uses these too: always this app's copy, so there is one Svelte and one Tauri.
-    dedupe: ["svelte", "@tauri-apps/api", "@tauri-apps/plugin-notification", "@tauri-apps/plugin-haptics", "@tauri-apps/plugin-clipboard-manager"],
+    dedupe: ["svelte", "@tauri-apps/api", "@tauri-apps/plugin-notification", "@tauri-apps/plugin-haptics", "@tauri-apps/plugin-clipboard-manager", "@tauri-apps/plugin-dialog"],
   },
 
   // `npm test` runs the files named *.test.ts with Vitest, in a simulated browser.
