@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.4.2 (15 December 2026)
+
+- **Fuwa Hub.** Fuwa Hub on your PC can add lines to today's page and show a summary through a local command inbox (fuwa-core 0.12.1). Nothing leaves your devices, and you can turn it off in Settings.
+- **Android (sideload APK only, no Play Store).** Permissions reviewed for sideloading: notifications are asked for on Android 13+, and background sync declares network-state access.
+- Background sync is on by default when you already have paired devices.
 - Sync format is **3**. Merging always goes through fuwa-core version vectors (format 2's wall-time-only path is gone). Existing lines are stamped on load without losing data. A device still on format 2 pauses until it updates; two updated copies sync, and format 2 ↔ 3 still works when both sides send `compat` (fuwa-core 0.8+).
 - First-run onboarding: **Start fresh**, **Restore a backup**, or **Sync from my other device** before the note page opens. Sync pairs on your Wi‑Fi (the same flow as Settings) and only offers other **Fuwa Note** devices. Nothing is written to disk until you finish, so an empty page is not duplicated on sync.
 

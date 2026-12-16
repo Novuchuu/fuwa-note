@@ -11,6 +11,12 @@ export interface NewsItem {
 
 export const NEWS: { v: string; items: NewsItem[] }[] = [
   {
+    v: '0.4.2',
+    items: [
+      { icon: '🏠', title: 'Fuwa Hub', text: 'Fuwa Hub on your PC can add a line to today. It stays on your devices.' }
+    ]
+  },
+  {
     v: '0.4.1',
     items: [
       { icon: '🤝', title: 'Quiet sync', text: 'Paired devices sync by themselves when they can see each other. No notification, and nothing is uploaded.' },
