@@ -521,7 +521,14 @@ pub fn sync_away_collect(app: AppHandle) -> Result<Vec<AwayPart>, String> {
 pub fn sync_away_publish(app: AppHandle, data: String) -> Result<(), String> {
     let dir = sync_dir(&app)?;
     let id = p2p::keys(&dir)?.id();
-    fuwa_core::away::publish(&dir, &id, data.as_bytes())
+    fuwa_core::away::publish_mine(&dir, &id, data.as_bytes())
+}
+
+#[tauri::command]
+pub fn sync_away_foreign(app: AppHandle) -> Result<usize, String> {
+    let dir = sync_dir(&app)?;
+    let id = p2p::keys(&dir)?.id();
+    Ok(fuwa_core::away::foreign_locked_count(&dir, &id))
 }
 
 #[tauri::command]

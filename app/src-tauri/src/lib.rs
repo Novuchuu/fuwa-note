@@ -347,7 +347,8 @@ pub fn run() {
     }));
     let builder = builder
         .plugin(tauri_plugin_notification::init())
-        .plugin(tauri_plugin_clipboard_manager::init());
+        .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_dialog::init());
     #[cfg(mobile)]
     let builder = builder.plugin(tauri_plugin_haptics::init());
     builder
@@ -389,6 +390,7 @@ pub fn run() {
             sync::sync_away_key_export,
             sync::sync_away_key_import,
             sync::sync_away_snapshots,
+            sync::sync_away_foreign,
             sync::sync_after_pair,
             sync::sync_get_pc_update,
             mcp_status,
