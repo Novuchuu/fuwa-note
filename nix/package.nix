@@ -80,6 +80,8 @@ rustPlatform.buildRustPackage (finalAttrs: {
   '';
 
   preBuild = ''
+    chmod u+w fuwa-core
+    ln -sfn "$(pwd)/fuwa-note/app/node_modules" "$(pwd)/fuwa-core/node_modules"
     pushd fuwa-note/app
     node scripts/prepare-syncd.mjs
     install -Dm755 ${fuwaSyncd}/bin/fuwa-syncd "src-tauri/binaries/fuwa-syncd-${hostTriple}"
