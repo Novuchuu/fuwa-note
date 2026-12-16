@@ -12,6 +12,8 @@ import android.view.Menu
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
 import android.webkit.JavascriptInterface
+import androidx.appcompat.app.AppCompatActivity
+import app.fuwa.core.AwayPicker
 import app.fuwa.core.BackgroundSync
 import app.fuwa.core.padForSystemBars
 
@@ -23,6 +25,7 @@ class MainActivity : TauriActivity() {
   // "Select all" in the text menu selects the whole page, not just the line being typed in (Lines.svelte
   // selectWhole). The web view rebuilds its menu now and then, so the item is looked for again while it shows.
   private var web: WebView? = null
+  private var awayPicker: AwayPicker? = null
   private var textMenu: ActionMode? = null
   private val rehook = Handler(Looper.getMainLooper())
 
@@ -99,6 +102,7 @@ class MainActivity : TauriActivity() {
     // Clear of the status bar, the gesture bar and the keyboard. The page colour stays this app's.
     padForSystemBars()
     Launch.hold(this)
+    awayPicker = AwayPicker(this as AppCompatActivity)
     // Opened from the PC's pairing QR code (PairLinks.kt), or from a home-screen widget (WidgetLinks.kt).
     PairLinks.take(intent)
     WidgetLinks.take(this, intent)
@@ -128,6 +132,7 @@ class MainActivity : TauriActivity() {
     webView.addJavascriptInterface(FileBridge(this), "FuwaFiles")
     // Background sync's alarm. The page reads due() on resume and clears it after a quiet sync.
     webView.addJavascriptInterface(BackgroundBridge(this), "FuwaBackground")
+    awayPicker?.let { webView.addJavascriptInterface(it.js, "FuwaAway") }
   }
 }
 
