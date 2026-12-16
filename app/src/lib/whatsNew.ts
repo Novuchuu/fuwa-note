@@ -11,6 +11,12 @@ export interface NewsItem {
 
 export const NEWS: { v: string; items: NewsItem[] }[] = [
   {
+    v: '0.4.4',
+    items: [
+      { icon: '☁️', title: 'Away folder syncs', text: 'The away folder now writes after every save and every few minutes. Pick your Drive Fuwa folder once and each app uses its own subfolder. Both devices need the same key code.' },
+    ]
+  },
+  {
     v: '0.4.3',
     items: [
       { icon: '☁️', title: 'Away folder', text: 'Optional: sync through a folder you pick, like Google Drive. Everything is encrypted before it leaves your device. Use the key code to add a new device.' },
