@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## [0.4.7] - 2026-12-17
+
+- Fixed the local network address used for six-digit discovery and QR pairing on Linux and Android. If discovery fails, enter the six digits and the local address shown alongside them.
+- Android 17 asks for local network access when you start pairing or sync. Allow it on your trusted Wi-Fi network.
+
 ## [0.4.6] - 2026-12-16
 
 - **Away folder on Android with Google Drive.** The folder is written in a way Google Drive accepts, and if it still can't be written, the Sync status now shows the real reason instead of "unknown error". If it says the folder permission was lost, pick the folder again (fuwa-core#65).

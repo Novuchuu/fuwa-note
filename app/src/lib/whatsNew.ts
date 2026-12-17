@@ -11,6 +11,16 @@ export interface NewsItem {
 
 export const NEWS: { v: string; items: NewsItem[] }[] = [
   {
+    v: '0.4.7',
+    items: [
+      {
+        icon: '📶',
+        title: 'Wi-Fi pairing',
+        text: 'Try the QR code or six digits again. If your device stays hidden, enter its local address along with the code.'
+      }
+    ]
+  },
+  {
     v: '0.4.6',
     items: [
       { icon: '🛠️', title: 'Away folder and Google Drive', text: 'The away folder now writes to Google Drive on Android, and if it can’t, Sync shows the real reason.' },

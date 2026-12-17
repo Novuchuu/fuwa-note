@@ -14,10 +14,13 @@ import androidx.activity.enableEdgeToEdge
 import android.webkit.JavascriptInterface
 import androidx.appcompat.app.AppCompatActivity
 import app.fuwa.core.AwayPicker
+import app.fuwa.core.LocalNetworkPermission
 import app.fuwa.core.BackgroundSync
 import app.fuwa.core.padForSystemBars
 
 class MainActivity : TauriActivity() {
+  private val localNetwork = LocalNetworkPermission(this)
+
   // Sync: many phones drop broadcasts on the Wi-Fi unless an app asks for them. While the app is open it does,
   // so other devices can find this phone (phone-to-phone sync); let go as soon as it's in the background.
   private var wifiLock: WifiManager.MulticastLock? = null
@@ -120,6 +123,7 @@ class MainActivity : TauriActivity() {
   @SuppressLint("JavascriptInterface")
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
+    localNetwork.attach(webView)
     web = webView
     WidgetLinks.attach(webView)
     // Home-screen widgets (WidgetLinks.kt): what a tapped widget asked for, and the photo its camera took.

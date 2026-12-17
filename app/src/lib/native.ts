@@ -130,18 +130,7 @@ export async function syncForget(id: string): Promise<void> {
   await invoke('sync_forget', { id });
 }
 
-/** PC: start pairing. Throws a message fit to show. */
-export async function syncOffer(): Promise<PairOffer> {
-  try {
-    return await invoke<PairOffer>('sync_offer');
-  } catch (e) {
-    throw msg(e, "Couldn't start pairing.");
-  }
-}
-
-export function syncOfferCancel(): void {
-  if (canSync()) invoke('sync_offer_cancel').catch(() => {});
-}
+export { syncOffer, syncOfferCancel, syncPair } from '@fuwa/core/native';
 
 /* ---------- updating the PC copy from the project folder (src-tauri/src/update.rs, from Fuwa Focus) ---------- */
 
@@ -223,16 +212,6 @@ export async function syncReadLink(link: string): Promise<{ name: string } | nul
     return await invoke<{ name: string } | null>('sync_read_link', { link });
   } catch {
     return null;
-  }
-}
-
-/** Phone: pair from a scanned link, or from the 6 digits. Waits for the PC to say yes. Throws a message fit to show. */
-export async function syncPair(how: { link: string } | { code: string }): Promise<SyncPeer> {
-  const name = deviceName();
-  try {
-    return 'link' in how ? await invoke<SyncPeer>('sync_pair_link', { link: how.link, name }) : await invoke<SyncPeer>('sync_pair_code', { code: how.code, name });
-  } catch (e) {
-    throw msg(e, "Couldn't pair.");
   }
 }
 
