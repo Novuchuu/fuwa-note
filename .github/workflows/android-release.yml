@@ -1,0 +1,210 @@
+name: Stage Android release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+env:
+  PACKAGE_ID: "app.fuwanote"
+  APK_SLUG: "fuwa-note"
+  BUILD_TOOLS: "35.0.1"
+
+jobs:
+  build:
+    if: github.repository == 'Novuchuu/fuwa-note' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      version_code: ${{ steps.meta.outputs.version_code }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          path: app-repo
+      - name: Resolve the locked Fuwa Core commit
+        id: core
+        run: |
+          pin=$(jq -er '.nodes[.nodes.root.inputs["fuwa-core"]].locked | select(.owner == "Novuchuu" and .repo == "fuwa-core").rev' app-repo/flake.lock)
+          [[ "$pin" =~ ^[0-9a-f]{40}$ ]]
+          printf 'revision=%s\n' "$pin" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          repository: Novuchuu/fuwa-core
+          ref: ${{ steps.core.outputs.revision }}
+          persist-credentials: false
+          path: fuwa-core
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Read version from source
+        id: meta
+        working-directory: app-repo/app
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const read = p => JSON.parse(fs.readFileSync(p,'utf8'));
+          const config = read('src-tauri/tauri.conf.json');
+          const {version, identifier} = config;
+          if (identifier !== process.env.PACKAGE_ID ||
+              !/^(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$/.test(version) ||
+              read('package.json').version !== version) throw new Error('Wrong app ID or source versions do not agree');
+          const [a,b,c] = version.split('.').map(Number);
+          const versionCode = config.bundle?.android?.versionCode ?? a*1000000 + b*1000 + c;
+          if (!Number.isSafeInteger(versionCode) || versionCode < 1) throw new Error('Invalid Android version code');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'version='+version+'\nversion_code='+versionCode+'\n');
+          JS
+      - name: Check published version before building
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          previous=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          [[ "$previous" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          node - "$VERSION" "${previous#v}" <<'JS'
+          const [next, prev] = process.argv.slice(2).map(x => x.split('.').map(Number));
+          const first = next.findIndex((n, i) => n !== prev[i]);
+          if (first < 0 || next[first] <= prev[first]) throw new Error('Bump the app versions before staging a release');
+          JS
+      - name: Install Linux dependencies for the build helper
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential file pkg-config patchelf \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev libxdo-dev
+      - name: Prepare Android tooling
+        run: |
+          : "${ANDROID_HOME:?Runner needs Android SDK}"
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          (set +o pipefail; yes | "$sdkmanager" --licenses >/dev/null)
+          "$sdkmanager" "platform-tools" "platforms;android-37.0" "build-tools;$BUILD_TOOLS" \
+            "ndk;27.3.13750724" "cmake;3.22.1"
+          printf 'NDK_HOME=%s\nANDROID_NDK_HOME=%s\n' "$ANDROID_HOME/ndk/27.3.13750724" \
+            "$ANDROID_HOME/ndk/27.3.13750724" >> "$GITHUB_ENV"
+          rustup toolchain install stable --profile minimal --target aarch64-linux-android
+          rustup default stable
+      - name: Build unsigned ARM64 release
+        working-directory: app-repo/app
+        run: |
+          npm ci --prefix "$GITHUB_WORKSPACE/fuwa-core"
+          npm ci
+          npm run tauri -- android build --apk --target aarch64
+          mapfile -d '' apks < <(find src-tauri/gen/android/app/build/outputs/apk -type f -name '*-unsigned.apk' -print0)
+          test "${#apks[@]}" -eq 1
+          install -m 600 "${apks[0]}" "$RUNNER_TEMP/unsigned.apk"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-arm64-do-not-install
+          path: ${{ runner.temp }}/unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  sign:
+    if: github.repository == 'Novuchuu/fuwa-note' && github.ref == 'refs/heads/main'
+    needs: build
+    environment: android-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-arm64-do-not-install
+          path: ${{ runner.temp }}/fuwa-unsigned
+      - name: Prepare verification tools
+        run: |
+          : "${ANDROID_HOME:?Runner needs Android SDK}"
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          (set +o pipefail; yes | "$sdkmanager" --licenses >/dev/null)
+          "$sdkmanager" "build-tools;$BUILD_TOOLS"
+      - name: Verify release metadata and sign
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+          VERSION_CODE: ${{ needs.build.outputs.version_code }}
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ vars.ANDROID_KEY_ALIAS }}
+          EXPECTED_SIGNER: ${{ vars.ANDROID_SIGNER_SHA256 }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          umask 077
+          : "${KEYSTORE_B64:?Configure android-release keystore secret}"
+          : "${KEYSTORE_PASSWORD:?Configure android-release password secret}"
+          : "${KEY_ALIAS:?Configure android-release alias variable}"
+          [[ "$EXPECTED_SIGNER" =~ ^[0-9A-Fa-f]{64}$ ]] || { echo "Configure the public SHA-256 signing fingerprint"; exit 1; }
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$VERSION_CODE" =~ ^[0-9]+$ ]]
+          tools="$ANDROID_HOME/build-tools/$BUILD_TOOLS"
+          unsigned="$RUNNER_TEMP/fuwa-unsigned/unsigned.apk"
+          work=$(mktemp -d)
+          trap 'rm -rf -- "$work"' EXIT
+          "$tools/aapt" dump badging "$unsigned" > "$work/apk-info"
+          grep -Fq "package: name='$PACKAGE_ID' versionCode='$VERSION_CODE' versionName='$VERSION'" "$work/apk-info"
+          grep -Eq "^native-code: 'arm64-v8a'[[:space:]]*$" "$work/apk-info"
+          if grep -q '^application-debuggable' "$work/apk-info"; then echo "Refusing a debuggable APK"; exit 1; fi
+          fingerprints() {
+            "$tools/apksigner" verify --print-certs "$1" |
+              sed -n 's/^Signer #[0-9][0-9]* certificate SHA-256 digest: \([0-9A-Fa-f]*\)$/\1/p'
+          }
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern "$APK_SLUG-*.apk" --dir "$work/prior"
+          mapfile -d '' prior < <(find "$work/prior" -maxdepth 1 -type f -name '*.apk' -print0)
+          test "${#prior[@]}" -eq 1
+          "$tools/aapt" dump badging "${prior[0]}" > "$work/prior-info"
+          grep -Fq "package: name='$PACKAGE_ID'" "$work/prior-info"
+          previous=$(sed -n "s/^package: .*versionCode='\([0-9]*\)'.*/\1/p" "$work/prior-info")
+          [[ "$previous" =~ ^[0-9]+$ ]] && (( VERSION_CODE > previous ))
+
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$work/signing-key"
+          unset KEYSTORE_B64
+          mkdir "$RUNNER_TEMP/fuwa-signed"
+          out="$RUNNER_TEMP/fuwa-signed/$APK_SLUG-$VERSION.apk"
+          "$tools/apksigner" sign --ks "$work/signing-key" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --out "$out" "$unsigned"
+          unset KEYSTORE_PASSWORD
+          actual=$(fingerprints "$out")
+          [[ "$actual" =~ ^[0-9A-Fa-f]{64}$ && "${actual,,}" == "${EXPECTED_SIGNER,,}" ]] || {
+            echo "The signed APK did not match the configured certificate"; exit 1;
+          }
+          printf 'Verified %s v%s with certificate %s\n' "$PACKAGE_ID" "$VERSION" "${actual,,}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verified-android-apk
+          path: ${{ runner.temp }}/fuwa-signed/*.apk
+          if-no-files-found: error
+          retention-days: 3
+
+  draft:
+    if: github.repository == 'Novuchuu/fuwa-note' && github.ref == 'refs/heads/main'
+    needs: [build, sign]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: verified-android-apk
+          path: ${{ runner.temp }}/fuwa-signed
+      - name: Stage an unpublished release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          apk="$RUNNER_TEMP/fuwa-signed/$APK_SLUG-$VERSION.apk"
+          test -s "$apk"
+          tags=$(git ls-remote --tags "https://github.com/$GITHUB_REPOSITORY.git" "refs/tags/v$VERSION")
+          if [[ -n "$tags" ]]; then echo "Version tag already exists; refusing to reuse it"; exit 1; fi
+          gh release create "v$VERSION" "$apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --draft --title "v$VERSION" --notes "ARM64 Android release with a replacement signing key. Existing installs using the old key cannot update in place. Verify a backup and tested restore before uninstalling the old app."
