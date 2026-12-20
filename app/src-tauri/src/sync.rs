@@ -305,12 +305,21 @@ fn session() -> &'static Mutex<Option<p2p::Session>> {
 
 /// Start a sync: the PC's data and the shared base, for the page to merge.
 #[tauri::command(async)]
-pub fn sync_open(app: AppHandle, id: String) -> Result<p2p::Opened, String> {
+pub fn sync_open(
+    app: AppHandle,
+    id: String,
+    allow_tailnet: Option<bool>,
+) -> Result<p2p::Opened, String> {
     if let Some(old) = session().lock().unwrap().take() {
         p2p::cancel(old);
     }
     let dir = sync_dir(&app)?;
-    let (s, opened) = p2p::open(&dir, &p2p::keys(&dir)?, &id)?;
+    let keys = p2p::keys(&dir)?;
+    let (s, opened) = if allow_tailnet == Some(true) {
+        p2p::open_with_tailnet(&dir, &keys, &id)?
+    } else {
+        p2p::open(&dir, &keys, &id)?
+    };
     *session().lock().unwrap() = Some(s);
     Ok(opened)
 }
@@ -458,6 +467,20 @@ fn android_background(app: &AppHandle, on: bool) {
         let flag = if on { "true" } else { "false" };
         let _ = w.eval(format!("window.FuwaBackground&&window.FuwaBackground.setEnabled({flag})"));
     }
+}
+
+#[tauri::command]
+pub fn sync_tailnet_address(app: AppHandle, id: String) -> Result<Option<String>, String> {
+    Ok(p2p::tailnet_address(&sync_dir(&app)?, &id))
+}
+
+#[tauri::command]
+pub fn sync_set_tailnet_address(
+    app: AppHandle,
+    id: String,
+    address: Option<String>,
+) -> Result<(), String> {
+    p2p::set_tailnet_address(&sync_dir(&app)?, &id, address.as_deref())
 }
 
 /// Remember a hotspot or USB address. A public address is refused and is not stored.

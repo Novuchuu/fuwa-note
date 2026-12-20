@@ -381,6 +381,8 @@ pub fn run() {
             sync::sync_set_background,
             sync::sync_history,
             sync::sync_remember_direct,
+            sync::sync_tailnet_address,
+            sync::sync_set_tailnet_address,
             sync::sync_pair_at,
             sync::sync_away,
             sync::sync_set_away,
