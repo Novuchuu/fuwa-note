@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { S, defaults, addLine, linesOn, removeLine, setPin, pinnedLines, sanitize, setText, storage } from '$lib/store.svelte';
 import { exportText, packBackup, readBackup, restoreBackup } from '$lib/backup';
+import { observe, emptyClock, touch } from '@fuwa/core/merge';
 
 const DAY = '2026-11-25';
 
@@ -49,6 +50,26 @@ describe('backup', () => {
     expect(linesOn(DAY).map((l) => l.x)).toEqual(['alpha', 'beta', 'gamma, changed later']);
     expect(S.lines.find((l) => l.id === a)?.pin).toBe(true);
     expect(await restoreBackup(readBackup(text)!)).toBe(0);
+  });
+
+  it('does not let a wrong clock in the backup overwrite a newer stamped line', async () => {
+    const id = addLine(DAY, { text: 'good' });
+    S.clock = observe(emptyClock(), { lines: S.lines }, { lists: ['lines'] });
+    const i = S.lines.findIndex((l) => l.id === id);
+    const next = touch(JSON.parse(JSON.stringify(S.lines[i])), { x: 'good' }, S.clock, 'dev1', 200);
+    S.clock = next.clock;
+    S.lines[i] = { ...next.record, ed: 200, mod: 200 } as (typeof S.lines)[number];
+    const found = readBackup(
+      JSON.stringify({
+        app: 'fuwa-note',
+        v: 1,
+        made: 1,
+        lines: [{ id, day: DAY, o: 1, x: 'bad', m: [], ed: 9e15, mod: 9e15 }],
+        media: {}
+      })
+    );
+    expect(await restoreBackup(found!)).toBe(0);
+    expect(S.lines.find((l) => l.id === id)?.x).toBe('good');
   });
 
   it('refuses things that are not a backup, and drops bad lines and pictures', () => {

@@ -9,7 +9,7 @@
 import type { AppState, Line, Look, Media } from './types';
 import { isDay } from './days';
 import { inApp, loadStateFile, saveStateFile } from './native';
-import { alive, bury, emptyClock, isGone, migrateMod, observe, touch, type Clock, type FuwaMeta, type Stamp } from '@fuwa/core/merge';
+import { alive, bury, emptyClock, isGone, merge3, migrateMod, observe, touch, type Clock, type FuwaMeta, type Stamp } from '@fuwa/core/merge';
 import { inferOnboarded, mayPersistState } from './onboarding';
 import { NEWS_VERSION } from './whatsNew';
 
@@ -510,13 +510,40 @@ export function removeMedia(id: string, key: string): void {
   if (stampLine(id, { m: l.m.filter((m) => m.key !== key) })) save();
 }
 
+function fromMergedLine(line: Line): Line {
+  const mod = typeof line.mod === 'number' && Number.isFinite(line.mod) ? line.mod : line.ed || 0;
+  const next: Line = { ...line, mod, ed: line.ed || mod };
+  if (isGone(asRec(next))) next.gone = true;
+  else delete next.gone;
+  return next;
+}
+
+function restoreBody(l: Line) {
+  return { day: l.day, o: l.o, x: l.x, m: l.m, pin: !!l.pin, gone: hidden(l) };
+}
+
+/** Same rules as sync: version vectors beat a wrong wall clock; wall time when there is no vector. */
+function mergedRestore(local: Line, backup: Line): Line | null {
+  const mod = (l: Line) => (typeof l.mod === 'number' && Number.isFinite(l.mod) ? l.mod : l.ed || 0);
+  const row = (l: Line) => ({ ...plainLine(l), mod: mod(l) });
+  const out = merge3(null, { lines: [row(local)] }, { lines: [row(backup)] }, SPEC).lines[0] as Line | undefined;
+  if (!out) return null;
+  const win = fromMergedLine(out);
+  if (JSON.stringify(restoreBody(local)) === JSON.stringify(restoreBody(win))) return null;
+  return win;
+}
+
 /**
  * Put a backup line back. A line deleted here comes back as a new edit, so the deletion does not win again.
- * A line still here keeps whichever `ed` is newer. Returns true when this device changed.
+ * A line still here keeps whichever version sync would keep. Returns true when this device changed.
  */
 export function restoreLine(line: Line): boolean {
   const i = S.lines.findIndex((l) => l.id === line.id);
-  if (i >= 0 && !hidden(S.lines[i]) && line.ed <= S.lines[i].ed) return false;
+  if (i >= 0 && !hidden(S.lines[i])) {
+    const picked = mergedRestore(S.lines[i], line);
+    if (!picked) return false;
+    line = picked;
+  }
   const patch: Record<string, unknown> = { day: line.day, o: line.o, x: line.x, m: line.m };
   if (line.pin) patch.pin = true;
   const base = i >= 0 ? plainLine(S.lines[i]) : { id: line.id, day: line.day, o: line.o, x: '', m: [] as Media[], ed: 0, mod: 0 };
