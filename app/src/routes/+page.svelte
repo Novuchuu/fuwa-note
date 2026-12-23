@@ -13,7 +13,7 @@
   import { clearUnused, fromFile } from '$lib/media.svelte';
   import { appDrawn, syncReadLink, syncPair, takePairLink, onPhone, updateInfo, updateStart, takeWidgetAsk, widgetPhoto, showKeyboard } from '$lib/native';
   import { startWidgets, pushWidgets } from '$lib/widgets';
-  import { startNoteHub } from '$lib/hubRun';
+  import { refreshNoteHubToday, startNoteHub } from '$lib/hubRun';
   import { sync, startAutoSync, startSyncHost, answerPair, refreshPeers, syncWith, newestElsewhere, olderElsewhere, updateFromPc } from '$lib/syncRun.svelte';
   import Flower from '$lib/Flower.svelte';
   import Lines from '$lib/Lines.svelte';
@@ -87,9 +87,11 @@
     }
   }
 
-  /* A new day: the widgets show its (empty) page. */
+  /* A new day: widgets and the desktop hub summary follow `clock.today`. */
   $effect(() => {
-    if (storage.ready) pushWidgets(clock.today);
+    if (!storage.ready) return;
+    pushWidgets(clock.today);
+    refreshNoteHubToday();
   });
 
   function pageKey(e: KeyboardEvent) {

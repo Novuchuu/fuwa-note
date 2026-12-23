@@ -6,6 +6,7 @@ import { buildNoteToday, mergePrevToday } from './hubToday';
 import { onChange, saveNow } from './store.svelte';
 
 let todayTimer: ReturnType<typeof setTimeout> | null = null;
+let hubLive = false;
 
 async function pushToday(): Promise<void> {
   if (!onDesktopApp()) return;
@@ -23,8 +24,13 @@ function scheduleToday(): void {
   }, 1500);
 }
 
+export function refreshNoteHubToday(): void {
+  if (hubLive) void pushToday();
+}
+
 export function startNoteHub(): () => void {
   if (!onDesktopApp()) return () => {};
+  hubLive = true;
   const today = () => clock.today;
   startHubInbox({
     app: 'note',
@@ -38,6 +44,7 @@ export function startNoteHub(): () => void {
   const stopChange = onChange(scheduleToday);
   void pushToday();
   return () => {
+    hubLive = false;
     stopHubInbox();
     stopChange();
     if (todayTimer) clearTimeout(todayTimer);
