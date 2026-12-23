@@ -109,7 +109,6 @@ class MainActivity : TauriActivity() {
     // Opened from the PC's pairing QR code (PairLinks.kt), or from a home-screen widget (WidgetLinks.kt).
     PairLinks.take(intent)
     WidgetLinks.take(this, intent)
-    if (BackgroundSync.enabled(this)) BackgroundSync.schedule(this)
   }
 
   // A pairing link while the app is already open.
