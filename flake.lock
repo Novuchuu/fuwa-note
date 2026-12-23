@@ -24,11 +24,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1798012144,
-        "narHash": "sha256-/xFvvz7hfpTvU0CwXAGZyLIMrekCI6pRtt4UbfWGTgw=",
+        "lastModified": 1798015899,
+        "narHash": "sha256-EPN5+yj/W9+tQrAg9XTqyKwwq9dShs/xczIngNVCLBY=",
         "owner": "Novuchuu",
         "repo": "fuwa-core",
-        "rev": "ee60821edb8ea67bca3edbd95ad1a77de41ac8d1",
+        "rev": "a9ce85f0500012ffac6f5b8b2ad13fcdc6177684",
         "type": "github"
       },
       "original": {
