@@ -36,6 +36,10 @@ describe('combining two devices', () => {
     expect(merge(null, once, once)).toEqual(once);
   });
 
+  it('rejects unreadable sync payloads', () => {
+    expect(() => readSynced('not-json')).toThrow();
+  });
+
   it("cleans the other device's data before using it", () => {
     const d = readSynced(JSON.stringify({ lines: [L('aaaa1', 'fine', 1), { id: 'x', day: 'no', ed: 1 }], look: 'dark' }));
     expect(d.lines.map((l) => l.id)).toEqual(['aaaa1']);

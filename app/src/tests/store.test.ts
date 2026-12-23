@@ -64,6 +64,14 @@ describe('sanitize', () => {
     expect(sanitize({ lines: [{ id: 'abcd1234', day: DAY, o: 1, x: 'hi', m: [], ed: 5 }] }).onboarded).toBe(true);
     expect(sanitize({ onboarded: true }).onboarded).toBe(true);
   });
+
+  it('does not treat unsaved junk lines as onboarded when they drop on load', () => {
+    const s = sanitize({
+      lines: [{ id: '../bad', day: DAY, o: 1, x: 'hidden', m: [], ed: 5 }]
+    });
+    expect(s.lines).toHaveLength(0);
+    expect(s.onboarded).toBe(false);
+  });
 });
 
 describe('editing a page', () => {

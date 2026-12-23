@@ -189,7 +189,7 @@ export function sanitize(raw: unknown): AppState {
   /* `mod` from an older file is `ed`. migrateMod turns that into a version a later edit is ordered after. */
   const migrated = migrateMod({ lines: cleanLines(r.lines) }, SPEC);
   const lines = migrated.lines.map(settle);
-  const onboarded = r.onboarded === true || inferOnboarded({ lines: r.lines });
+  const onboarded = r.onboarded === true || inferOnboarded({ lines });
   return { v: 1, onboarded, lines, look, news, updLater, oldOk, clock: cleanClock(r.clock), device: cleanDevice(r.device) };
 }
 
