@@ -233,7 +233,7 @@
       <Flower onhold={() => (menu = true)} />
       <span class="date">{longDay(day)}</span>
       {#if past}
-        <button type="button" class="today" onclick={() => (picked = '')}>back to today</button>
+        <button type="button" class="today" onclick={() => (picked = '')}>Back to today</button>
       {/if}
     </header>
 
@@ -267,7 +267,7 @@
   <MediaBar />
 
   {#if storage.failed}
-    <p class="saveTrouble" role="alert">Couldn't save. Free up some space on this device; nothing is lost while the app stays open.</p>
+    <p class="saveTrouble" role="alert">Couldn't save—free up space on this device. Your notes are safe while Fuwa stays open.</p>
   {/if}
 
   {#if menu}
