@@ -88,7 +88,7 @@
 <section class="card">
   <button type="button" class="title" aria-expanded={open === 'backup'} onclick={() => toggle('backup')}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v12H4z" /><path d="M8 7V4h8v3M10 12h4" /></svg>
-    <div><b>Backup</b><span>Everything, with photos</span></div>
+    <div><b>Backup</b><span>Notes, photos, and videos</span></div>
     <svg class="chev" class:up={open === 'backup'} viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
   </button>
   {#if open === 'backup'}
@@ -102,7 +102,7 @@
         <p class="note">{found.name}: {plural(found.days, 'day', 'days')}, {plural(found.count, 'line', 'lines')}</p>
         <div class="row">
           <button type="button" class="btn quiet" onclick={() => (found = null)}>Cancel</button>
-          <button type="button" class="btn go" onclick={restore}>Add them</button>
+          <button type="button" class="btn go" onclick={restore}>Merge in</button>
         </div>
       </div>
     {:else}
@@ -116,7 +116,7 @@
 <section class="card">
   <button type="button" class="title" aria-expanded={open === 'export'} onclick={() => toggle('export')}>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l3 3v15H6z" /><path d="M9 11h6M9 15h6" /></svg>
-    <div><b>Export as text</b><span>Words only, for other apps</span></div>
+    <div><b>Export as text</b><span>Words only</span></div>
     <svg class="chev" class:up={open === 'export'} viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
   </button>
   {#if open === 'export'}

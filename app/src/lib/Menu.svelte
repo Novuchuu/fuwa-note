@@ -207,7 +207,7 @@
   }
   .when {
     flex: none;
-    width: 62px;
+    width: 68px;
     font-size: 16px;
   }
   .first {

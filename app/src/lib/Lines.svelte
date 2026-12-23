@@ -437,7 +437,7 @@
     class="lines whole"
     role="textbox"
     aria-multiline="true"
-    aria-label="The whole page, selected"
+    aria-label="Whole page selected"
     tabindex="-1"
     contenteditable="true"
     spellcheck="false"

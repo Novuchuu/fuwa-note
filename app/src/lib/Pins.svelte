@@ -140,7 +140,7 @@
         {/each}
       </div>
     {:else}
-      <p class="none">Nothing pinned</p>
+      <p class="none">Nothing pinned yet</p>
     {/if}
   </div>
 </div>

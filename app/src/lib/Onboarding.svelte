@@ -67,7 +67,7 @@
       const r = await syncWith(id);
       if (r === 'done') {
         if (S.lines.some(hasContent)) completeOnboarding();
-        else syncMsg = 'That device has no notes yet. Try another device, or start fresh.';
+        else syncMsg = 'No notes on that device yet. Try another, or start fresh.';
       } else syncMsg = 'Could not sync yet. Try again.';
     } catch (e) {
       syncMsg = (e as Error).message;
@@ -149,7 +149,7 @@
         <h1>Fuwa Note</h1>
         <p class="sub">One soft page of notes a day</p>
       </header>
-      <p class="lead">Your notes stay on your devices. Nothing is uploaded, and there is no account.</p>
+      <p class="lead">Your notes stay on your devices. No account, and nothing is uploaded.</p>
       <div class="cta">
         <button type="button" class="btn go big" onclick={startFresh}>Start fresh</button>
         <button type="button" class="btn big" onclick={() => (mode = 'restore')}>Restore a backup</button>
@@ -158,7 +158,7 @@
     {:else if mode === 'restore'}
       <button type="button" class="lnk back" onclick={backWelcome}>‹ Back</button>
       <h1>Restore a backup</h1>
-      <p class="sub">Choose a Fuwa Note backup file. Your notes and photos come back onto this device.</p>
+      <p class="sub">Pick a Fuwa Note backup file. Your notes and photos come back here.</p>
       {#if found}
         <div class="card">
           <p class="sub">
@@ -177,14 +177,14 @@
     {:else}
       <button type="button" class="lnk back" onclick={backWelcome}>‹ Back</button>
       <h1>Sync from my other device</h1>
-      <p class="sub">Pair with a device that already has your notes, on the same Wi‑Fi. Fuwa Note must be open there too.</p>
+      <p class="sub">Pair with a device that already has your notes, on the same Wi‑Fi. Fuwa Note needs to be open there too.</p>
       {#if !can}
-        <p class="sub">Wi‑Fi sync works in the installed app on your phone and PC, not in the browser preview.</p>
+        <p class="sub">Wi‑Fi sync needs the installed app, not this browser preview.</p>
       {:else}
         {#if pulling}<p class="msg" role="status">Getting your notes…</p>{/if}
         {#if peers.length}
           <div class="card list">
-            <p class="lab">Fuwa Note on this Wi‑Fi</p>
+            <p class="lab">On this Wi‑Fi</p>
             {#each peers as p (p.id)}
               <div class="peer">
                 <span aria-hidden="true">{p.kind === 'pc' ? '🖥' : '📱'}</span>
@@ -195,7 +195,7 @@
           </div>
         {:else if showEmpty}
           <div class="card empty">
-            <p>No Fuwa Note device found yet. Both devices need the same Wi‑Fi, with Fuwa Note open on the other one.</p>
+            <p>No Fuwa Note nearby yet. Open it on your other device, on the same Wi‑Fi.</p>
             <div class="row">
               <button type="button" class="btn" onclick={retryFind}>Retry</button>
               <button type="button" class="btn quiet" onclick={backWelcome}>Back</button>
@@ -206,7 +206,7 @@
         {/if}
         {#if syncMsg}<p class="msg" role="status">{syncMsg}</p>{/if}
         <div class="syncWrap">
-          <SyncPage s={noteSync} appName="Fuwa Note" what="Notes and photos stay on your devices. No account, and no server." />
+          <SyncPage s={noteSync} appName="Fuwa Note" what="On your devices only. No account, no server." />
         </div>
       {/if}
     {/if}

@@ -59,13 +59,12 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3" /><path d="M18 3v4h-4M6 21v-4h4" /></svg>
         <div>
           <b>Sync</b>
-          <span>Syncs on the same Wi-Fi while it's open</span>
+          <span>Syncs on the same Wi-Fi in the installed app.</span>
         </div>
       </div>
-      <p class="note">Sync works in the app on your phone and PC.</p>
     </section>
   {:else}
-    <SyncPage s={noteSync} appName="Fuwa Note" what="Notes and photos stay on your devices. No account, and no server." />
+    <SyncPage s={noteSync} appName="Fuwa Note" what="On your devices only. No account, no server." />
   {/if}
 
   <section class="card">
@@ -92,7 +91,7 @@
         </div>
       </div>
       {#if updAsk}
-        <p class="note">Fuwa Note closes, rebuilds (a few minutes) and opens again. Your notes are kept.</p>
+        <p class="note">Fuwa closes for a few minutes to rebuild, then opens again. Your notes stay put.</p>
         <div class="updRow">
           <button type="button" class="btn quiet" onclick={() => (updAsk = false)}>Not now</button>
           <button type="button" class="btn go" onclick={runUpdate}>Update</button>
