@@ -2,6 +2,7 @@
 -keep class app.fuwa.core.BackgroundSync { *; }
 -keep class app.fuwa.core.BackgroundSync$Tick { *; }
 -keep class app.fuwanote.BackgroundBridge { *; }
+-keep class app.fuwanote.BootSync { *; }
 
 # Add project specific ProGuard rules here.
 # You can control the set of applied configuration files using the
