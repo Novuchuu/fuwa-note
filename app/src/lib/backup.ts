@@ -146,7 +146,7 @@ export async function restoreBackup(found: Found): Promise<number> {
   if (n) save();
   for (const [key, blob] of found.media) {
     if (await fileOf(key, blob.type)) continue;
-    await putFile(key, blob).catch(() => {});
+    await putFile(key, blob);
   }
   retryMissing();
   return n;

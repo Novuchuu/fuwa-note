@@ -65,7 +65,12 @@ export function merge(base: SyncData | null, mine: SyncData, theirs: SyncData): 
 
 /** Data from the other device, cleaned like anything read from outside. */
 export function readSynced(text: string): SyncData {
-  const raw = JSON.parse(text) as unknown;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text) as unknown;
+  } catch {
+    throw new Error("The other device's data couldn't be read.");
+  }
   const body = raw && typeof raw === 'object' ? (raw as { lines?: unknown }) : {};
   const migrated = migrateMod({ lines: cleanLines(body.lines) }, SPEC);
   return { v: 1, lines: migrated.lines };

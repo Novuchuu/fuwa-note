@@ -1,12 +1,12 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
-  import { completeOnboarding } from './store.svelte';
+  import { completeOnboarding, hasContent, S } from './store.svelte';
   import { canSync, takePairLink } from './native';
   import { noteSync, refreshPeers, syncWith } from './syncRun.svelte';
   import { noteAppPeers } from './onboarding';
   import SyncPage from '@fuwa/core/ui/SyncPage.svelte';
   import PairAsk from '@fuwa/core/ui/PairAsk.svelte';
-  import { readBackup, restoreBackup, type Found } from './backup';
+  import { BACKUP_MAX, readBackup, restoreBackup, type Found } from './backup';
 
   let mode = $state<'welcome' | 'restore' | 'sync'>('welcome');
   let pairLink = $state('');
@@ -14,6 +14,8 @@
   let syncMsg = $state('');
   let showEmpty = $state(false);
   let poll: ReturnType<typeof setInterval> | null = null;
+  /** Auto-find peers only while the person is on the sync screen (not on Welcome). */
+  let syncScreen = $state(false);
   /** Peers that were already paired when this screen opened (do not auto-sync them). */
   let skipAuto = new Set<string>();
 
@@ -36,7 +38,7 @@
     input.value = '';
     if (!f) return;
     restoreMsg = '';
-    const r = f.size > 200_000_000 ? null : readBackup(await f.text());
+    const r = f.size > BACKUP_MAX ? null : readBackup(await f.text());
     found = r ? { ...r, name: f.name } : null;
     if (!r) restoreMsg = "That isn't a Fuwa Note backup.";
   }
@@ -49,6 +51,8 @@
     try {
       await restoreBackup(f);
       completeOnboarding();
+    } catch (e) {
+      restoreMsg = (e as Error).message || "Couldn't restore that backup.";
     } finally {
       restoreBusy = false;
     }
@@ -61,8 +65,10 @@
     showEmpty = false;
     try {
       const r = await syncWith(id);
-      if (r === 'done') completeOnboarding();
-      else syncMsg = 'Could not sync yet. Try again.';
+      if (r === 'done') {
+        if (S.lines.some(hasContent)) completeOnboarding();
+        else syncMsg = 'That device has no notes yet. Try another device, or start fresh.';
+      } else syncMsg = 'Could not sync yet. Try again.';
     } catch (e) {
       syncMsg = (e as Error).message;
     } finally {
@@ -88,16 +94,25 @@
 
   function openSync() {
     mode = 'sync';
+    syncScreen = true;
     showEmpty = false;
     syncMsg = '';
     skipAuto = new Set(noteAppPeers(sync.peers, sync.me).map((p) => p.id));
     if (can) void refreshPeers();
   }
 
+  function backWelcome() {
+    mode = 'welcome';
+    syncScreen = false;
+    showEmpty = false;
+    syncMsg = '';
+  }
+
   onMount(() => {
     const l = takePairLink();
     if (l) {
       mode = 'sync';
+      syncScreen = true;
       pairLink = l;
     }
     if (can) {
@@ -105,6 +120,7 @@
         skipAuto = new Set(noteAppPeers(sync.peers, sync.me).map((p) => p.id));
       });
       poll = setInterval(() => {
+        if (!syncScreen) return;
         void refreshPeers().then(notePeers);
       }, 4000);
     }
@@ -140,7 +156,7 @@
         <button type="button" class="btn big" onclick={openSync}>Sync from my other device</button>
       </div>
     {:else if mode === 'restore'}
-      <button type="button" class="lnk back" onclick={() => (mode = 'welcome')}>‹ Back</button>
+      <button type="button" class="lnk back" onclick={backWelcome}>‹ Back</button>
       <h1>Restore a backup</h1>
       <p class="sub">Choose a Fuwa Note backup file. Your notes and photos come back onto this device.</p>
       {#if found}
@@ -159,7 +175,7 @@
       {/if}
       {#if restoreMsg}<p class="msg" role="status">{restoreMsg}</p>{/if}
     {:else}
-      <button type="button" class="lnk back" onclick={() => (mode = 'welcome')}>‹ Back</button>
+      <button type="button" class="lnk back" onclick={backWelcome}>‹ Back</button>
       <h1>Sync from my other device</h1>
       <p class="sub">Pair with a device that already has your notes, on the same Wi‑Fi. Fuwa Note must be open there too.</p>
       {#if !can}
@@ -182,7 +198,7 @@
             <p>No Fuwa Note device found yet. Both devices need the same Wi‑Fi, with Fuwa Note open on the other one.</p>
             <div class="row">
               <button type="button" class="btn" onclick={retryFind}>Retry</button>
-              <button type="button" class="btn quiet" onclick={() => (mode = 'welcome')}>Back</button>
+              <button type="button" class="btn quiet" onclick={backWelcome}>Back</button>
             </div>
           </div>
         {:else}

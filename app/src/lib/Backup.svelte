@@ -5,7 +5,7 @@
    *   Restoring only adds (backup.ts restoreBackup), so it can't wipe anything.
    * - Export as text: the words as Markdown or plain text, for other apps.
    */
-  import { backupCounts, exportText, packBackup, readBackup, restoreBackup, type Found } from './backup';
+  import { BACKUP_MAX, backupCounts, exportText, packBackup, readBackup, restoreBackup, type Found } from './backup';
   import { fileWays, onDesktopApp, saveFile, sendFile, showSaved } from './native';
 
   const ways = fileWays();
@@ -66,7 +66,7 @@
     if (!f) return;
     msg = '';
     saved = false;
-    const r = f.size > 200_000_000 ? null : readBackup(await f.text());
+    const r = f.size > BACKUP_MAX ? null : readBackup(await f.text());
     found = r ? { ...r, name: f.name } : null;
     if (!r) msg = "That isn't a Fuwa Note backup.";
   }
