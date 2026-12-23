@@ -44,7 +44,7 @@
   class="flower"
   class:holding
   type="button"
-  aria-label="Past days"
+  aria-label="Hold for past days"
   onpointerdown={down}
   onpointerup={stop}
   onpointercancel={stop}

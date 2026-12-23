@@ -267,7 +267,7 @@
   <MediaBar />
 
   {#if storage.failed}
-    <p class="saveTrouble" role="alert">Couldn't save—free up space on this device. Your notes are safe while Fuwa stays open.</p>
+    <p class="saveTrouble" role="alert">Couldn't save. Free up space on this device. Your notes are safe while Fuwa stays open.</p>
   {/if}
 
   {#if menu}

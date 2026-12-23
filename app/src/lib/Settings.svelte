@@ -59,7 +59,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3" /><path d="M18 3v4h-4M6 21v-4h4" /></svg>
         <div>
           <b>Sync</b>
-          <span>Same Wi‑Fi on phone and PC—not in this browser preview.</span>
+          <span>Syncs on the same Wi-Fi in the installed app.</span>
         </div>
       </div>
     </section>

@@ -149,16 +149,16 @@
         <h1>Fuwa Note</h1>
         <p class="sub">One soft page of notes a day</p>
       </header>
-      <p class="lead">All on your devices—no account, nothing uploaded.</p>
+      <p class="lead">Your notes stay on your devices. No account, and nothing is uploaded.</p>
       <div class="cta">
         <button type="button" class="btn go big" onclick={startFresh}>Start fresh</button>
         <button type="button" class="btn big" onclick={() => (mode = 'restore')}>Restore a backup</button>
-        <button type="button" class="btn big" onclick={openSync}>From another device</button>
+        <button type="button" class="btn big" onclick={openSync}>Sync from my other device</button>
       </div>
     {:else if mode === 'restore'}
       <button type="button" class="lnk back" onclick={backWelcome}>‹ Back</button>
       <h1>Restore a backup</h1>
-      <p class="sub">Pick a Fuwa Note backup—your notes and photos come back here.</p>
+      <p class="sub">Pick a Fuwa Note backup file. Your notes and photos come back here.</p>
       {#if found}
         <div class="card">
           <p class="sub">
@@ -176,10 +176,10 @@
       {#if restoreMsg}<p class="msg" role="status">{restoreMsg}</p>{/if}
     {:else}
       <button type="button" class="lnk back" onclick={backWelcome}>‹ Back</button>
-      <h1>From another device</h1>
-      <p class="sub">Same Wi‑Fi as a device that already has your notes, with Fuwa Note open there.</p>
+      <h1>Sync from my other device</h1>
+      <p class="sub">Pair with a device that already has your notes, on the same Wi‑Fi. Fuwa Note needs to be open there too.</p>
       {#if !can}
-        <p class="sub">Wi‑Fi sync needs the installed app—not this browser preview.</p>
+        <p class="sub">Wi‑Fi sync needs the installed app, not this browser preview.</p>
       {:else}
         {#if pulling}<p class="msg" role="status">Getting your notes…</p>{/if}
         {#if peers.length}
