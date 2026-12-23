@@ -144,7 +144,7 @@
 
   $effect(() => applyLook());
 
-  let noteServices = $state(false);
+  let noteServices = false;
   $effect(() => {
     if (!storage.ready || !S.onboarded || noteServices) return;
     noteServices = true;
