@@ -21,7 +21,7 @@
   import Menu from '$lib/Menu.svelte';
   import Pins from '$lib/Pins.svelte';
   import { swipe } from '$lib/swipe';
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import Viewer from '$lib/Viewer.svelte';
   import WhatsNew from '$lib/WhatsNew.svelte';
   import { NEWS_VERSION } from '$lib/whatsNew';
@@ -144,20 +144,26 @@
 
   $effect(() => applyLook());
 
-  let noteServices = $state(false);
+  const startNoteServices = $derived.by(() => storage.ready && S.onboarded);
+  let noteServices = false;
   $effect(() => {
-    if (!storage.ready || !S.onboarded || noteServices) return;
+    if (!startNoteServices || noteServices) return;
     noteServices = true;
-    clearUnused();
-    const stopAuto = startAutoSync();
-    const stopW = startWidgets(() => clock.today);
-    const stopHub = startNoteHub();
-    fromWidget();
+    const stopAll = untrack(() => {
+      clearUnused();
+      const stopAuto = startAutoSync();
+      const stopW = startWidgets(() => clock.today);
+      const stopHub = startNoteHub();
+      fromWidget();
+      return () => {
+        stopAuto();
+        stopW();
+        stopHub();
+      };
+    });
     return () => {
       noteServices = false;
-      stopAuto();
-      stopW();
-      stopHub();
+      stopAll();
     };
   });
 
