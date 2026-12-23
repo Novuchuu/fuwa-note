@@ -7,6 +7,7 @@
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <!-- Background sync checks that Wi-Fi is up (app.fuwa.core.BackgroundSync). It does not open a server. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- "Update" from a paired PC: hand the copied update to Android's installer (UpdateInstaller.kt). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
@@ -54,6 +55,11 @@
         <receiver android:name="app.fuwa.core.BackgroundSync$Tick" android:exported="false">
             <intent-filter>
                 <action android:name="app.fuwa.core.BACKGROUND_SYNC" />
+            </intent-filter>
+        </receiver>
+        <receiver android:name=".BootSync" android:exported="true" android:enabled="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
 
